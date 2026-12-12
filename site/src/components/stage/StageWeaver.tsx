@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CityTrain } from './CityTrain';
+import { CityTrain, railAngle, railHeight } from './CityTrain';
 import { CityAlbum } from './CityAlbum';
 import type { CityAlbumData } from './city-albums';
 import './stage-weaver.css';
@@ -22,6 +22,26 @@ export function StageWeaver({ enabled }: { enabled: boolean }) {
         onUpdate: () => { host.dataset.doorProgress = String(timeline.progress()); },
         scrollTrigger: { trigger: host, start: 'top top', end: 'bottom bottom', scrub: .4, invalidateOnRefresh: true, onUpdate: trigger => { host.dataset.scrollProgress = String(trigger.progress); } },
       });
+      const travel = { distance: 0 };
+      const track = host.querySelector<HTMLElement>('.city-train-track');
+      const parts = Array.from(host.querySelectorAll<HTMLElement>('[data-train-x]'), element => ({
+        element,
+        start: Number(element.dataset.trainX),
+      }));
+      timeline.to(travel, {
+        distance: 112,
+        duration: 1.85,
+        ease: 'none',
+        onUpdate: () => {
+          track?.style.setProperty('--wheel-turn', `${travel.distance / 14}rad`);
+          for (const { element, start } of parts) {
+            const x = start + travel.distance;
+            element.style.setProperty('--travel-x', String(travel.distance));
+            element.style.setProperty('--travel-y', `${(railHeight(x) - railHeight(start)) / 4}%`);
+            element.style.setProperty('--travel-angle', `${railAngle(x) - railAngle(start)}deg`);
+          }
+        },
+      }, 1.15);
       timeline.fromTo(host.querySelector('.weaver-door-left'), { xPercent: 0 }, { xPercent: -100, duration: 1, ease: 'none' }, .15)
         .fromTo(host.querySelector('.weaver-door-right'), { xPercent: 0 }, { xPercent: 100, duration: 1, ease: 'none' }, .15)
         .to(host.querySelector('.weaver-door-left'), { xPercent: 0, duration: 1, ease: 'none' }, 3)
@@ -30,7 +50,13 @@ export function StageWeaver({ enabled }: { enabled: boolean }) {
       host.dataset.doorProgress = '0';
       host.dataset.scrollProgress = '0';
       host.dataset.motionReady = 'true';
-      return () => { delete host.dataset.motionReady; };
+      return () => {
+        delete host.dataset.motionReady;
+        track?.style.removeProperty('--wheel-turn');
+        for (const { element } of parts) {
+          for (const property of ['--travel-x', '--travel-y', '--travel-angle']) element.style.removeProperty(property);
+        }
+      };
     }, host);
     return () => media.revert();
   }, [enabled]);

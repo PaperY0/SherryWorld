@@ -44,3 +44,27 @@ test('the Weaver doors reveal the train in the normal scroll experience', async 
   await page.getByRole('button', { name: 'Qingdao', exact: true }).click();
   await expect(page.getByRole('dialog', { name: /Qingdao/ })).toBeVisible();
 });
+
+test('scrolling the open Weaver scene moves the train and turns its wheels', async ({ page }) => {
+  await page.goto('/stage');
+  const weaver = page.locator('.stage-weaver');
+  await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
+  async function scrollToProgress(progress: number) {
+    await weaver.evaluate((el, progress) => scrollTo({
+      top: el.getBoundingClientRect().top + scrollY + (el.getBoundingClientRect().height - innerHeight) * progress,
+      behavior: 'instant',
+    }), progress);
+  }
+  const car = page.getByRole('button', { name: 'Qingdao', exact: true });
+  const wheel = car.locator('.train-wheel').first();
+  await scrollToProgress(.38);
+  await expect(wheel).toBeVisible();
+  const initialX = await car.evaluate(el => el.getBoundingClientRect().x);
+  const initialRotation = await wheel.evaluate(el => getComputedStyle(el).transform);
+  await scrollToProgress(.62);
+  await expect.poll(() => car.evaluate(el => el.getBoundingClientRect().x)).toBeGreaterThan(initialX + 10);
+  await expect.poll(() => wheel.evaluate(el => getComputedStyle(el).transform)).not.toBe(initialRotation);
+  const advancedX = await car.evaluate(el => el.getBoundingClientRect().x);
+  await scrollToProgress(.38);
+  await expect.poll(() => car.evaluate(el => el.getBoundingClientRect().x)).toBeLessThan(advancedX - 10);
+});

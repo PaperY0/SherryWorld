@@ -42,31 +42,35 @@
 
 .train-engine {
   position: absolute;
-  left: 0;
-  top: 82%;
+  left: calc(var(--travel-x, 0) * var(--track-unit));
+  top: calc(82% + var(--travel-y, 0%));
   width: calc(var(--track-unit) * 274);
-  transform: translateY(-100%) rotate(-12deg);
+  transform: translateY(-100%) rotate(calc(-12deg + var(--travel-angle, 0deg)));
   transform-origin: right bottom;
   filter: drop-shadow(0 6px 12px #0b0510b0);
   pointer-events: none;
 }
 
+.train-engine img { display: block; width: 100%; }
+
 .train-car {
   position: absolute;
-  left: var(--car-x);
-  top: var(--car-y);
+  left: calc(var(--car-x) + var(--travel-x, 0) * var(--track-unit));
+  top: calc(var(--car-y) + var(--travel-y, 0%));
   width: calc(var(--track-unit) * 166);
   height: calc(var(--track-unit) * 143);
   padding: calc(var(--track-unit) * 8);
-  transform: translate(-50%, -100%) rotate(var(--car-angle));
+  transform: translate(-50%, -100%) rotate(calc(var(--car-angle) + var(--travel-angle, 0deg)));
   transform-origin: center bottom;
   display: block;
-  border-radius: 16% 16% 7% 7% / 10%;
-  border: 2px solid #a98478;
+  border-radius: 13% 13% 7% 7% / 10%;
+  border: 1px solid #95715f;
   background:
-    linear-gradient(180deg, #ba8f8c5c, transparent 26%, #0e080e90),
+    linear-gradient(180deg, #c5a38c 1%, #5e414b 4%, #241822 11%, transparent 14% 77%, #ddb48a80 78%, #422735 80%, #1a101a 98%),
+    repeating-linear-gradient(95deg, #e2a26918 0 1px, transparent 2px 5px, #0a0509aa 6px 7px, transparent 8px 12px),
+    linear-gradient(110deg, #6b414d80, #24111caa),
     var(--car-color);
-  box-shadow: inset 0 0 0 2px #2c1a28, inset 0 0 0 4px #80606b, 0 9px 15px #08050ba0;
+  box-shadow: inset 0 0 0 2px #2c1a28, inset 0 0 0 4px #8e6a5b62, inset 0 -8px 12px #0d080ed0, 0 9px 15px #08050ba0;
   color: #fff0dd;
 }
 
@@ -83,15 +87,15 @@
 
 .train-car-window {
   position: absolute;
-  inset: 7% 6% 13%;
+  inset: 14% 7% 23%;
   border: 1px solid #bb9781;
   border-radius: 12% 12% 7% 7% / 13%;
   overflow: hidden;
-  background-image: linear-gradient(180deg, #24132342, transparent 38%, #22132620), var(--city-window);
+  background-image: linear-gradient(115deg, #f3d6c42e, transparent 26% 70%, #3224394d), var(--city-window);
   background-size: 100% 100%, var(--city-window-size);
   background-position: center, var(--city-window-position) 22%;
   background-repeat: no-repeat;
-  box-shadow: inset 0 0 14px #180e19a0, 0 0 10px #e7a77928;
+  box-shadow: inset 0 0 12px 4px #180e19a0, 0 0 0 2px #241620, 0 0 0 3px #8b5e496b;
   transition: filter .25s ease;
 }
 
@@ -118,13 +122,37 @@
 
 .train-car-wheels {
   position: absolute;
-  inset: auto 0 -11% 0;
-  height: 19%;
+  inset: auto 7% -8%;
+  height: 21%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 23% 50%, #b39880 0 4%, #34222e 5% 7%, #a78572 8% 9%, #170f19 10% 12%, transparent 13%) left center / 100% 100%,
-    radial-gradient(circle at 77% 50%, #b39880 0 4%, #34222e 5% 7%, #a78572 8% 9%, #170f19 10% 12%, transparent 13%);
+  background: linear-gradient(180deg, transparent 5%, #ba936c 8%, #382d32 19%, #110b13 45%, transparent 48%);
+  filter: drop-shadow(0 3px 3px #000a);
 }
+
+.train-wheel {
+  display: block;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #a87e5c;
+  background:
+    radial-gradient(circle, #f1c794 0 9%, #886750 10% 15%, #3b202a 16% 20%, transparent 21% 63%, #b38b63 64% 68%, #34212b 69% 78%, #7a6053 79% 85%, #201720 86%),
+    repeating-conic-gradient(from 6deg, #b08b66 0deg 7deg, #583c36 8deg 13deg, #1d111c 14deg 45deg);
+  transform: rotate(var(--wheel-turn, 0rad));
+  box-shadow: inset 0 1px 2px #f5c6948c, 0 1px 2px #100910;
+}
+
+.engine-wheel {
+  position: absolute;
+  height: 30%;
+  top: 64%;
+}
+.engine-wheel-front { left: 44.3%; }
+.engine-wheel-middle { left: 58.3%; }
+.engine-wheel-rear { left: 72.2%; }
 
 .city-train-swipe {
   display: none;

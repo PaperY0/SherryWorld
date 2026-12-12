@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-const names = ['Mind & Laurels', 'Music & Dance', 'Athletic Vigor', 'Games'];
+const names = ['Mind & Laurels', 'Rhythm & Resonance', 'Athletic Vigor', 'Digital Realms'];
 const slugs = ['mind-laurels', 'music-dance', 'athletic-vigor', 'games'];
 async function openSkill(page: import('@playwright/test').Page, index = 0) {
   const button = page.getByRole('button', { name: `Explore ${names[index]} photos`, exact: true });

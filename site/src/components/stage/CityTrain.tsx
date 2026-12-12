@@ -6,8 +6,8 @@ import './city-rose-garden.css';
 import './city-train.css';
 
 const windows = ['guangzhou', 'shenzhen', 'qingdao', 'shanghai', 'beijing'];
-const railHeight = (x: number) => 365 - 345 * (x / 1440) + 210 * (x / 1440) ** 2;
-const railAngle = (x: number) => Math.atan((-345 + 420 * x / 1440) / 1440) * 180 / Math.PI;
+export const railHeight = (x: number) => 365 - 345 * (Math.min(x, 1440) / 1440) + 210 * (Math.min(x, 1440) / 1440) ** 2;
+export const railAngle = (x: number) => x > 1440 ? 0 : Math.atan((-345 + 420 * x / 1440) / 1440) * 180 / Math.PI;
 const railPath = 'M0 365 C480 250 960 205 1440 230';
 
 export function CityTrain({ onOpen }: { onOpen: (city: CityAlbumData) => void }) {
@@ -16,7 +16,7 @@ export function CityTrain({ onOpen }: { onOpen: (city: CityAlbumData) => void })
     return <div className="city-rose-garden city-train-empty">New horizons await.</div>;
   }
 
-  const width = Math.max(1440, 350 + cities.length * 183);
+  const width = Math.max(1440, 380 + cities.length * 183);
 
   return <div className="city-rose-garden city-train-scene">
     <div className="city-ambient-layers constellation-stage-bg" aria-hidden="true">
@@ -42,16 +42,21 @@ export function CityTrain({ onOpen }: { onOpen: (city: CityAlbumData) => void })
           <path d={`${railPath} H${width}`} className="train-rail" />
           <path d={`${railPath} H${width}`} className="train-rail" transform="translate(0 15)" />
         </svg>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="train-engine" src="/images/life/train/locomotive.webp" alt="" />
+        <div className="train-engine" data-train-x="137" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/life/train/locomotive.webp" alt="" />
+          <i className="train-wheel engine-wheel engine-wheel-front" />
+          <i className="train-wheel engine-wheel engine-wheel-middle" />
+          <i className="train-wheel engine-wheel engine-wheel-rear" />
+        </div>
         {cities.map((city, index) => {
           const x = 354 + index * 183;
           const landmark = windows.indexOf(city.slug);
           const scenery = city.photos.find(photo => photo.category === 'scenery');
           const style = {
             '--car-x': `${x / width * 100}%`,
-            '--car-y': `${railHeight(Math.min(x, 1440)) / 4}%`,
-            '--car-angle': `${railAngle(Math.min(x, 1440))}deg`,
+            '--car-y': `${railHeight(x) / 4}%`,
+            '--car-angle': `${railAngle(x)}deg`,
             '--car-color': city.color,
             '--city-window': landmark >= 0
               ? 'url("/images/life/train/city-windows.webp")'
@@ -60,9 +65,11 @@ export function CityTrain({ onOpen }: { onOpen: (city: CityAlbumData) => void })
             '--city-window-size': landmark >= 0 ? '500% 110%' : 'cover',
           } as React.CSSProperties;
 
-          return <button className="train-car" key={city.slug} style={style} onClick={() => onOpen(city)}>
+          return <button className="train-car" key={city.slug} data-train-x={x} style={style} onClick={() => onOpen(city)}>
             <span className="train-car-window"><span className="train-city-name">{city.title}</span></span>
-            <span className="train-car-wheels" aria-hidden="true" />
+            <span className="train-car-wheels" aria-hidden="true">
+              <i className="train-wheel" /><i className="train-wheel" />
+            </span>
           </button>;
         })}
       </div>

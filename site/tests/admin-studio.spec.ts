@@ -29,7 +29,7 @@ test('legacy music and dance photos appear together and the game album can be sa
 
   await page.goto('/admin');
   await page.getByRole('button', { name: /兴趣与展览/ }).click();
-  await page.locator('.studio-entries').getByRole('button', { name: /Games/ }).click();
+  await page.locator('.studio-entries').getByRole('button', { name: /Digital Realms/ }).click();
   await expect(page.getByRole('heading', { name: /游戏截图/ })).toBeVisible();
   await page.getByRole('textbox', { name: '板块介绍', exact: true }).fill('My game collection');
   await page.getByLabel('上传展览照片').setInputFiles({ name: 'game.png', mimeType: 'image/png', buffer: png });

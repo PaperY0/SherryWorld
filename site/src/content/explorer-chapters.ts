@@ -1,38 +1,48 @@
 import { defaultSkills } from './default-skills';
 import type { SiteContent, StudioSkill } from './site-content';
 
+const previousMusicText = 'From playing and singing to learning choreography, music and dance give me two ways to explore the same rhythm.';
 const musicDance = {
   slug: 'music-dance',
-  title: 'Music & Dance',
+  title: 'Rhythm & Resonance',
   label: 'SOUND, RHYTHM & MOVEMENT',
-  text: 'From playing and singing to learning choreography, music and dance give me two ways to explore the same rhythm.',
+  text: 'Art is where discipline meets raw emotion. Whether commanding an instrument, shaping a vocal line, or mastering intricate choreography, I channel melody and movement to turn fleeting beats into vivid, living expression.',
   tags: 'MUSIC / VOCALS / DANCE / CHOREOGRAPHY',
 };
 
 const previousGamesTexts = new Set([
+  'I wander beyond the edge of the map, drawn by unfamiliar worlds and the lives I can briefly inhabit. Every choice takes me somewhere I could never reach in my own world.',
   'A place for the games I play and the moments I want to remember.',
   'Beyond the familiar contours of everyday life, I lose myself in worlds that invite me to become someone else. I follow a trail past the edge of the map, piece together the history of a place from what its people leave behind, and make choices whose consequences I can only discover by living through them. Each world asks something different of me: the patience to find my way, the nerve to act before I am ready, or simply the curiosity to open one more door. Long after I leave, I still remember the places I wandered through and the lives I briefly got to live.',
 ]);
 const games: StudioSkill = {
   slug: 'games',
-  title: 'Games',
-  label: 'WORLDS I PLAY IN',
-  text: 'I wander beyond the edge of the map, drawn by unfamiliar worlds and the lives I can briefly inhabit. Every choice takes me somewhere I could never reach in my own world.',
-  tags: '',
+  title: 'Digital Realms',
+  label: 'STRATEGY, IMMERSION & ADVENTURE',
+  text: 'Beyond the physical world lie boundless arenas of imagination and strategy. From unraveling gripping narratives to outmaneuvering rivals in high-stakes matches, I dive into interactive worlds to forge unforgettable journeys and sharpen my tactical edge.',
+  tags: 'STORYTELLING / STRATEGY / COMPETITIVE PLAY',
   photos: [],
 };
 
 // Older content lives in a single saved document. Adapt it on read and let
 // the next normal studio save persist the new layout with revision checking.
 export function updateExplorerChapters(content: SiteContent): SiteContent {
-  const savedGames = content.skills.find(chapter => chapter.slug === games.slug);
-  if (savedGames && previousGamesTexts.has(savedGames.text)) {
-    content = {
-      ...content,
-      skills: content.skills.map(chapter =>
-        chapter === savedGames ? { ...chapter, text: games.text } : chapter),
-    };
-  }
+  const revised = content.skills.map(chapter => {
+    if (chapter.slug === musicDance.slug && chapter.text === previousMusicText) {
+      return { ...chapter, text: musicDance.text, title: chapter.title === 'Music & Dance' ? musicDance.title : chapter.title };
+    }
+    if (chapter.slug === games.slug && previousGamesTexts.has(chapter.text)) {
+      return {
+        ...chapter,
+        text: games.text,
+        title: chapter.title === 'Games' ? games.title : chapter.title,
+        label: chapter.label === 'WORLDS I PLAY IN' ? games.label : chapter.label,
+        tags: chapter.tags || games.tags,
+      };
+    }
+    return chapter;
+  });
+  content = { ...content, skills: revised };
 
   const legacy = content.skills.filter(({ slug }) => slug === 'sonic-resonance' || slug === 'kinetic-artistry');
   if (!legacy.length) return content;
