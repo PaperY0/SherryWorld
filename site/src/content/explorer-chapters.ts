@@ -9,12 +9,15 @@ const musicDance = {
   tags: 'MUSIC / VOCALS / DANCE / CHOREOGRAPHY',
 };
 
-const previousGamesText = 'A place for the games I play and the moments I want to remember.';
+const previousGamesTexts = new Set([
+  'A place for the games I play and the moments I want to remember.',
+  'Beyond the familiar contours of everyday life, I lose myself in worlds that invite me to become someone else. I follow a trail past the edge of the map, piece together the history of a place from what its people leave behind, and make choices whose consequences I can only discover by living through them. Each world asks something different of me: the patience to find my way, the nerve to act before I am ready, or simply the curiosity to open one more door. Long after I leave, I still remember the places I wandered through and the lives I briefly got to live.',
+]);
 const games: StudioSkill = {
   slug: 'games',
   title: 'Games',
   label: 'WORLDS I PLAY IN',
-  text: 'Beyond the familiar contours of everyday life, I lose myself in worlds that invite me to become someone else. I follow a trail past the edge of the map, piece together the history of a place from what its people leave behind, and make choices whose consequences I can only discover by living through them. Each world asks something different of me: the patience to find my way, the nerve to act before I am ready, or simply the curiosity to open one more door. Long after I leave, I still remember the places I wandered through and the lives I briefly got to live.',
+  text: 'I wander beyond the edge of the map, drawn by unfamiliar worlds and the lives I can briefly inhabit. Every choice takes me somewhere I could never reach in my own world.',
   tags: '',
   photos: [],
 };
@@ -23,7 +26,7 @@ const games: StudioSkill = {
 // the next normal studio save persist the new layout with revision checking.
 export function updateExplorerChapters(content: SiteContent): SiteContent {
   const savedGames = content.skills.find(chapter => chapter.slug === games.slug);
-  if (savedGames?.text === previousGamesText) {
+  if (savedGames && previousGamesTexts.has(savedGames.text)) {
     content = {
       ...content,
       skills: content.skills.map(chapter =>
