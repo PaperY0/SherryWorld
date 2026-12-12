@@ -6,6 +6,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { stageWorks } from '@/components/stage/stage-portfolio';
 import { cityAlbums } from '@/components/stage/city-albums';
 import { defaultSkills } from '@/content/default-skills';
+import { updateExplorerChapters } from '@/content/explorer-chapters';
 import { validateContent, type SiteContent, type ContentSnapshot } from '@/content/site-content';
 export const studioDirectory = () => process.env.SHERRY_CONTENT_DIR || path.join(process.cwd(),'data','studio');
 const contentPath=()=>path.join(studioDirectory(),'content.json');
@@ -20,19 +21,26 @@ async function readLocalStudio():Promise<ContentSnapshot>{
   }
   return {content,revision:revision(content)};
 }
+const updateSnapshot = (snapshot: ContentSnapshot): ContentSnapshot => ({
+  revision: snapshot.revision,
+  content: updateExplorerChapters(snapshot.content),
+});
+
 export async function readStudio():Promise<ContentSnapshot>{
-  if(!cloudMode())return readLocalStudio();
+  if(!cloudMode())return updateSnapshot(await readLocalStudio());
   const db=supabaseServer();
   const {data,error}=await db.from('sherry_site_content').select('content,revision').eq('id','main').maybeSingle();
   if(error)throw new Error('Cloud content could not be loaded. Check the Supabase migration.');
-  if(data){validateContent(data.content);return data as ContentSnapshot;}
-  const initial=await readLocalStudio();
+  if(data){validateContent(data.content);return updateSnapshot(data as ContentSnapshot);}
+  const local=await readLocalStudio();
+  const content=updateExplorerChapters(local.content);
+  const initial={content,revision:revision(content)};
   // Concurrent first requests must never overwrite an already seeded document.
   const {error:seedError}=await db.from('sherry_site_content').upsert({id:'main',...initial},{onConflict:'id',ignoreDuplicates:true});
   if(seedError)throw new Error('Cloud content could not be initialized');
   const {data:seed,error:readError}=await db.from('sherry_site_content').select('content,revision').eq('id','main').single();
   if(readError)throw new Error('Cloud content could not be loaded');
-  validateContent(seed.content);return seed as ContentSnapshot;
+  validateContent(seed.content);return updateSnapshot(seed as ContentSnapshot);
 }
 const state=globalThis as typeof globalThis & {sherryStudioQueue?:Promise<unknown>};
 export async function saveStudio(content:unknown,expected:string):Promise<ContentSnapshot>{
@@ -43,7 +51,7 @@ export async function saveStudio(content:unknown,expected:string):Promise<Conten
     return data as ContentSnapshot;
   }
   const operation=(state.sherryStudioQueue??Promise.resolve()).catch(()=>{}).then(async()=>{
-    const current=await readStudio();if(current.revision!==expected)throw new Error('CONFLICT');
+    const current=await readLocalStudio();if(current.revision!==expected)throw new Error('CONFLICT');
     const folder=studioDirectory();await fs.mkdir(path.join(folder,'backups'),{recursive:true});
     await fs.writeFile(path.join(folder,'backups',`${Date.now()}-${randomUUID()}.json`),JSON.stringify(current.content,null,2),'utf8');
     const temp=path.join(folder,`${randomUUID()}.tmp`);await fs.writeFile(temp,JSON.stringify(content,null,2),'utf8');

@@ -30,9 +30,9 @@ export function StageJourney({ enabled }: { enabled: boolean }) {
     <header className="journey-intro">
       <p className="journey-eyebrow">EXPLORER / MULTI-DIMENSIONAL SELF</p>
       <h2 id="journey-title" data-journey-reveal>{words('Every discipline becomes')}<br /><em>{words('a realm I master.')}</em></h2>
-      <p className="journey-intro-note" data-journey-reveal>{words('My pursuit of excellence refuses to be confined to a single lane. From the rigor of academic arenas and competitive honors, to the resonance of music, the kinetic art of dance, and the vitality of athletics—I explore the full spectrum of human potential.')}</p>
+      <p className="journey-intro-note" data-journey-reveal>{words('From academic competitions to music and dance, from the sports court to the worlds I explore in games, here are the things I keep coming back to.')}</p>
     </header>
-    <div className="journey-chapters">{chapters.map((chapter, index) => <article className={`journey-chapter chapter-${index}`} key={chapter.title}>
+    <div className="journey-chapters">{chapters.map((chapter, index) => <article className={`journey-chapter chapter-${index}`} key={chapter.slug}>
       <div className="journey-chapter-copy">
         <p className="journey-eyebrow" data-journey-reveal>{words(chapter.label)}</p>
         <h3 data-journey-reveal>{words(chapter.title)}</h3>

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-const names = ['Mind & Laurels', 'Sonic Resonance', 'Kinetic Artistry', 'Athletic Vigor'];
-const slugs = ['mind-laurels', 'sonic-resonance', 'kinetic-artistry', 'athletic-vigor'];
+const names = ['Mind & Laurels', 'Music & Dance', 'Athletic Vigor', 'Games'];
+const slugs = ['mind-laurels', 'music-dance', 'athletic-vigor', 'games'];
 async function openSkill(page: import('@playwright/test').Page, index = 0) {
   const button = page.getByRole('button', { name: `Explore ${names[index]} photos`, exact: true });
   await button.scrollIntoViewIfNeeded();

@@ -9,6 +9,38 @@ async function reset(request:APIRequestContext){const snapshot=await current(req
 test.beforeAll(async({request})=>{original=(await current(request)).content;});
 test.afterEach(async({request})=>{await reset(request);});
 
+test('legacy music and dance photos appear together and the game album can be saved', async ({ page, request }) => {
+  const { revision, content } = await current(request);
+  const template = content.skills[1];
+  const music = { src: '/images/stage/portfolio/lumi-cover.png', alt: 'Music rehearsal', caption: 'Music' };
+  const dance = { src: '/images/stage/portfolio/zhiye-cover.png', alt: 'Dance rehearsal', caption: 'Dance' };
+  content.skills = [
+    content.skills[0],
+    { ...template, slug: 'sonic-resonance', text: 'My piano notes', photos: [music] },
+    { ...template, slug: 'kinetic-artistry', text: 'My choreography notes', photos: [dance] },
+    content.skills[2],
+  ];
+  expect((await request.put('/api/admin/content', { headers, data: { revision, content } })).ok()).toBe(true);
+  const chapters = (await current(request)).content.skills;
+  expect(chapters.map(({ slug }: { slug: string }) => slug)).toEqual(['mind-laurels', 'music-dance', 'athletic-vigor', 'games']);
+  expect(chapters[1].text).toContain('My piano notes');
+  expect(chapters[1].text).toContain('My choreography notes');
+  expect(await (await request.get('/api/collections/skills/music-dance')).json()).toEqual([music, dance]);
+
+  await page.goto('/admin');
+  await page.getByRole('button', { name: /兴趣与展览/ }).click();
+  await page.locator('.studio-entries').getByRole('button', { name: /Games/ }).click();
+  await expect(page.getByRole('heading', { name: /游戏截图/ })).toBeVisible();
+  await page.getByRole('textbox', { name: '板块介绍', exact: true }).fill('My game collection');
+  await page.getByLabel('上传展览照片').setInputFiles({ name: 'game.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('.studio-photo-row')).toHaveCount(1);
+  await page.getByRole('button', { name: '保存全部修改' }).click();
+  await expect(page.getByRole('status')).toContainText('已保存');
+  const saved = (await current(request)).content.skills;
+  expect(saved[3].text).toBe('My game collection');
+  expect(await (await request.get('/api/collections/skills/games')).json()).toEqual(saved[3].photos);
+});
+
 async function dropImages(page:Page,label:string,names:string[],invalid=false){
   const data=await page.evaluateHandle(({names,bytes,invalid})=>{
     const transfer=new DataTransfer();
@@ -36,7 +68,7 @@ test('images can be dropped into project covers and multi-photo city and skill c
   await dropImages(page,'展览照片拖拽区',['notes.txt'],true);
   await expect(page.locator('.studio-messages').getByRole('alert')).toContainText('15MB以内');
   await expect(page.locator('.studio-photo-row')).toHaveCount(originalCount+2);
-  await page.getByRole('button',{name:/技能与照片/}).click();
+  await page.getByRole('button',{name:/兴趣与展览/}).click();
   const skillCount=await page.locator('.studio-photo-row').count();
   await dropImages(page,'展览照片拖拽区',['skill.png']);
   await expect(page.locator('.studio-photo-row')).toHaveCount(skillCount+1);
@@ -79,7 +111,7 @@ test('city and skill photos can be added, categorized, reordered and removed',as
   await page.getByRole('button',{name:'保存全部修改'}).click();await expect(page.getByRole('status')).toContainText('已保存');
   const collection=await (await request.get(`/api/collections/cities/${citySlug}`)).json();expect(collection[1].category).toBe('food');
   const front=await context.newPage();await front.emulateMedia({reducedMotion:'reduce'});await front.goto('/stage');const city=front.getByRole('button',{name:'Osaka Test',exact:true});await city.scrollIntoViewIfNeeded();await expect(front.locator('.rose-garden-canvas')).toHaveAttribute('data-orbit-nodes',String(original.cities.length+1),{timeout:15000});await city.press('Enter');const album=front.getByRole('dialog',{name:/Osaka Test/});await expect(album).toBeVisible();await album.getByRole('button',{name:'FOOD',exact:true}).click();await expect(album.locator('.city-polaroid')).toHaveCount(1);await front.close();
-  await page.getByRole('button',{name:/技能与照片/}).click();await page.getByRole('button',{name:'＋ 新增技能'}).click();await page.getByLabel('展示标题',{exact:true}).fill('Piano Notes');
+  await page.getByRole('button',{name:/兴趣与展览/}).click();await page.getByRole('button',{name:'＋ 新增板块'}).click();await page.getByLabel('展示标题',{exact:true}).fill('Piano Notes');
   await page.getByLabel('上传展览照片').setInputFiles({name:'piano.png',mimeType:'image/png',buffer:png});await expect(page.locator('.studio-photo-row')).toHaveCount(1);await expect(page.locator('.studio-editor')).toHaveAttribute('aria-busy','false');await page.getByRole('button',{name:'保存全部修改'}).click();await expect(page.getByRole('status')).toContainText('已保存');
   const skillFront=await context.newPage();await skillFront.emulateMedia({reducedMotion:'reduce'});await skillFront.goto('/stage');const explore=skillFront.getByRole('button',{name:'Explore Piano Notes photos',exact:true});await explore.scrollIntoViewIfNeeded();await explore.click();await expect(skillFront.getByRole('dialog',{name:'Piano Notes',exact:true}).locator('.gallery-card')).toHaveCount(1);await skillFront.close();
   await page.getByRole('button',{name:'移除照片',exact:true}).click();await expect(page.locator('.studio-photo-row')).toHaveCount(0);
