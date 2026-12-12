@@ -1,0 +1,149 @@
+.city-train-empty {
+  display: grid;
+  place-items: center;
+}
+
+.city-train-scene .city-garden-heading {
+  z-index: 2;
+}
+
+.city-train-scroll {
+  position: absolute;
+  inset: 25% 0 5%;
+  display: grid;
+  align-items: center;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #956b7f #1a1019;
+}
+
+.city-train-track {
+  position: relative;
+  container-type: inline-size;
+  width: max(100%, calc(var(--track-width) * .58px));
+  aspect-ratio: var(--track-width) / 400;
+  --track-unit: calc(100cqw / var(--track-width));
+}
+
+.train-rails {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+}
+
+.train-track-bed { stroke: #2e1f2a; stroke-width: 34; }
+.train-distance { stroke: #805968; stroke-width: 10; stroke-dasharray: 3 6; opacity: .34; }
+.train-sleeper { stroke: #76555e; stroke-width: 5; }
+.train-rail { stroke: #9e7a79; stroke-width: 3; }
+
+.train-engine {
+  position: absolute;
+  left: 0;
+  top: 82%;
+  width: calc(var(--track-unit) * 274);
+  transform: translateY(-100%) rotate(-12deg);
+  transform-origin: right bottom;
+  filter: drop-shadow(0 6px 12px #0b0510b0);
+  pointer-events: none;
+}
+
+.train-car {
+  position: absolute;
+  left: var(--car-x);
+  top: var(--car-y);
+  width: calc(var(--track-unit) * 166);
+  height: calc(var(--track-unit) * 143);
+  padding: calc(var(--track-unit) * 8);
+  transform: translate(-50%, -100%) rotate(var(--car-angle));
+  transform-origin: center bottom;
+  display: block;
+  border-radius: 16% 16% 7% 7% / 10%;
+  border: 2px solid #a98478;
+  background:
+    linear-gradient(180deg, #ba8f8c5c, transparent 26%, #0e080e90),
+    var(--car-color);
+  box-shadow: inset 0 0 0 2px #2c1a28, inset 0 0 0 4px #80606b, 0 9px 15px #08050ba0;
+  color: #fff0dd;
+}
+
+.train-car::before {
+  content: "";
+  position: absolute;
+  left: -12%;
+  bottom: 12%;
+  width: 12%;
+  height: 5px;
+  background: linear-gradient(#ae8d79, #281d24 73%);
+  pointer-events: none;
+}
+
+.train-car-window {
+  position: absolute;
+  inset: 7% 6% 13%;
+  border: 1px solid #bb9781;
+  border-radius: 12% 12% 7% 7% / 13%;
+  overflow: hidden;
+  background-image: linear-gradient(180deg, #24132342, transparent 38%, #22132620), var(--city-window);
+  background-size: 100% 100%, var(--city-window-size);
+  background-position: center, var(--city-window-position) 22%;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 14px #180e19a0, 0 0 10px #e7a77928;
+  transition: filter .25s ease;
+}
+
+.train-car:hover .train-car-window,
+.train-car:focus-visible .train-car-window { filter: brightness(1.24); }
+
+.train-car:focus-visible,
+.city-train-scroll:focus-visible { outline: 2px solid #efbfd0; outline-offset: 3px; }
+
+.train-city-name {
+  position: absolute;
+  right: 5%;
+  top: 7%;
+  max-width: 90%;
+  padding: .28em .42em;
+  border-radius: .25em;
+  background: #22121cdb;
+  color: #ffead9;
+  font-size: clamp(9px, 1.06cqw, 17px);
+  letter-spacing: .02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.train-car-wheels {
+  position: absolute;
+  inset: auto 0 -11% 0;
+  height: 19%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 23% 50%, #b39880 0 4%, #34222e 5% 7%, #a78572 8% 9%, #170f19 10% 12%, transparent 13%) left center / 100% 100%,
+    radial-gradient(circle at 77% 50%, #b39880 0 4%, #34222e 5% 7%, #a78572 8% 9%, #170f19 10% 12%, transparent 13%);
+}
+
+.city-train-swipe {
+  display: none;
+}
+
+@media (max-width: 920px) {
+  .city-train-swipe {
+    display: block;
+    position: absolute;
+    inset: auto 0 10%;
+    margin: 0;
+    color: #d5aabc;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-align: center;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .train-car-window { transition: none; }
+}

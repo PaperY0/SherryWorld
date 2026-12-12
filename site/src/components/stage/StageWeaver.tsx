@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CityRoseGarden } from './CityRoseGarden';
+import { CityTrain } from './CityTrain';
 import { CityAlbum } from './CityAlbum';
 import type { CityAlbumData } from './city-albums';
 import './stage-weaver.css';
@@ -38,7 +38,7 @@ export function StageWeaver({ enabled }: { enabled: boolean }) {
     <div className="weaver-viewport">
       <h2 className="weaver-accessible-title" id="weaver-title">Weaver — Life in tapestry</h2>
       <div className="weaver-scene">
-        <CityRoseGarden onOpen={setCity} suspended={city !== null} />
+        <CityTrain onOpen={setCity} />
       </div>
       <div className="weaver-doors" aria-hidden="true">
         <div className="weaver-door weaver-door-left">{doorCopy}</div>

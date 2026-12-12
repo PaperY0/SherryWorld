@@ -1,0 +1,46 @@
+import { test, expect } from '@playwright/test';
+
+const cities = ['Guangzhou', 'Shenzhen', 'Qingdao', 'Shanghai', 'Beijing'];
+
+test('city train places five landmark windows on curved rails and opens each album', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/stage');
+  const train = page.getByRole('region', { name: 'City train' });
+  await expect(train.getByRole('button')).toHaveText(cities);
+  await expect(train.locator('.train-rails path').first()).toHaveAttribute('d', /C/);
+  for (const city of cities) {
+    await train.getByRole('button', { name: city, exact: true }).press('Enter');
+    const album = page.getByRole('dialog', { name: new RegExp(city) });
+    await expect(album).toBeVisible();
+    await album.getByRole('button', { name: 'SCENERY', exact: true }).click();
+    await expect(album.locator('.city-polaroid')).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(album).not.toBeVisible();
+  }
+});
+
+test('phone users can scroll the train independently and open the last album', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/stage');
+  const train = page.getByRole('region', { name: 'City train' });
+  expect(await train.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  const beijing = train.getByRole('button', { name: 'Beijing' });
+  await beijing.scrollIntoViewIfNeeded();
+  expect(await train.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  await beijing.click();
+  await expect(page.getByRole('dialog', { name: /Beijing/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('the Weaver doors reveal the train in the normal scroll experience', async ({ page }) => {
+  await page.goto('/stage');
+  const weaver = page.locator('.stage-weaver');
+  await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
+  await weaver.evaluate(el => scrollTo({
+    top: el.getBoundingClientRect().top + scrollY + (el.getBoundingClientRect().height - innerHeight) * .45,
+    behavior: 'instant',
+  }));
+  await page.getByRole('button', { name: 'Qingdao', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: /Qingdao/ })).toBeVisible();
+});
