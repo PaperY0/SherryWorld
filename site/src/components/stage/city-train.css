@@ -40,119 +40,114 @@
 .train-sleeper { stroke: #76555e; stroke-width: 5; }
 .train-rail { stroke: #9e7a79; stroke-width: 3; }
 
-.train-engine {
-  position: absolute;
-  left: calc(var(--travel-x, 0) * var(--track-unit));
-  top: calc(82% + var(--travel-y, 0%));
-  width: calc(var(--track-unit) * 274);
-  transform: translateY(-100%) rotate(calc(-12deg + var(--travel-angle, 0deg)));
-  transform-origin: right bottom;
-  filter: drop-shadow(0 6px 12px #0b0510b0);
-  pointer-events: none;
-}
-
-.train-engine img { display: block; width: 100%; }
-
+.train-engine,
 .train-car {
   position: absolute;
   left: calc(var(--car-x) + var(--travel-x, 0) * var(--track-unit));
   top: calc(var(--car-y) + var(--travel-y, 0%));
-  width: calc(var(--track-unit) * 166);
-  height: calc(var(--track-unit) * 143);
-  padding: calc(var(--track-unit) * 8);
-  transform: translate(-50%, -100%) rotate(calc(var(--car-angle) + var(--travel-angle, 0deg)));
-  transform-origin: center bottom;
-  display: block;
-  border-radius: 13% 13% 7% 7% / 10%;
-  border: 1px solid #95715f;
-  background:
-    linear-gradient(180deg, #c5a38c 1%, #5e414b 4%, #241822 11%, transparent 14% 77%, #ddb48a80 78%, #422735 80%, #1a101a 98%),
-    repeating-linear-gradient(95deg, #e2a26918 0 1px, transparent 2px 5px, #0a0509aa 6px 7px, transparent 8px 12px),
-    linear-gradient(110deg, #6b414d80, #24111caa),
-    var(--car-color);
-  box-shadow: inset 0 0 0 2px #2c1a28, inset 0 0 0 4px #8e6a5b62, inset 0 -8px 12px #0d080ed0, 0 9px 15px #08050ba0;
+  transform: translate(-50%, -91%) rotate(calc(var(--car-angle) + var(--travel-angle, 0deg)));
+  transform-origin: center 91%;
+  filter: drop-shadow(0 5px 5px #130a14b0);
+}
+
+.train-engine {
+  width: calc(var(--track-unit) * 285);
+  pointer-events: none;
+}
+
+.train-engine img { display: block; width: 100%; }
+.train-engine-body { position: relative; }
+.train-engine-left .train-engine-body { transform: scaleX(-1); --wheel-direction: -1; }
+
+.train-engine-smoke {
+  position: absolute;
+  left: 71%;
+  bottom: 77%;
+  width: 30%;
+  height: 38%;
+  background: radial-gradient(ellipse at 35% 73%, #e7b0bb72, transparent 55%),
+    radial-gradient(ellipse at 63% 46%, #b88aa469, transparent 56%),
+    radial-gradient(ellipse at 85% 29%, #9a71843f, transparent 60%);
+  filter: blur(5px);
+  transform: rotate(-26deg);
+}
+
+.train-car {
+  width: calc(var(--track-unit) * 197);
+  aspect-ratio: 640 / 360;
+  padding: 0;
+  border: 0;
+  background: var(--car-model) center / contain no-repeat;
   color: #fff0dd;
+}
+
+.train-car:hover,
+.train-car:focus-visible {
+  filter: brightness(1.17) drop-shadow(0 0 8px #e9a97756);
 }
 
 .train-car::before {
   content: "";
   position: absolute;
-  left: -12%;
-  bottom: 12%;
+  left: -4%;
+  top: 71%;
   width: 12%;
-  height: 5px;
-  background: linear-gradient(#ae8d79, #281d24 73%);
+  height: 4%;
+  border-radius: 2px;
+  background: linear-gradient(#a68060, #4b3240 48%, #201420);
   pointer-events: none;
 }
-
-.train-car-window {
-  position: absolute;
-  inset: 14% 7% 23%;
-  border: 1px solid #bb9781;
-  border-radius: 12% 12% 7% 7% / 13%;
-  overflow: hidden;
-  background-image: linear-gradient(115deg, #f3d6c42e, transparent 26% 70%, #3224394d), var(--city-window);
-  background-size: 100% 100%, var(--city-window-size);
-  background-position: center, var(--city-window-position) 22%;
-  background-repeat: no-repeat;
-  box-shadow: inset 0 0 12px 4px #180e19a0, 0 0 0 2px #241620, 0 0 0 3px #8b5e496b;
-  transition: filter .25s ease;
-}
-
-.train-car:hover .train-car-window,
-.train-car:focus-visible .train-car-window { filter: brightness(1.24); }
 
 .train-car:focus-visible,
 .city-train-scroll:focus-visible { outline: 2px solid #efbfd0; outline-offset: 3px; }
 
+.train-car-window {
+  position: absolute;
+  inset: 39% 13% 37%;
+  background: var(--city-window) center / cover;
+  pointer-events: none;
+}
+
 .train-city-name {
   position: absolute;
-  right: 5%;
-  top: 7%;
-  max-width: 90%;
-  padding: .28em .42em;
-  border-radius: .25em;
-  background: #22121cdb;
-  color: #ffead9;
-  font-size: clamp(9px, 1.06cqw, 17px);
-  letter-spacing: .02em;
+  right: 12%;
+  top: 23%;
+  max-width: 84%;
+  color: #ffdcc7;
+  font-family: StageLoadingScript, Georgia, cursive;
+  font-size: clamp(14px, 1.6cqw, 28px);
+  font-weight: 400;
   line-height: 1.2;
   overflow-wrap: anywhere;
+  pointer-events: none;
 }
 
 .train-car-wheels {
   position: absolute;
-  inset: auto 7% -8%;
-  height: 21%;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
+  inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent 5%, #ba936c 8%, #382d32 19%, #110b13 45%, transparent 48%);
-  filter: drop-shadow(0 3px 3px #000a);
 }
 
 .train-wheel {
-  display: block;
-  height: 100%;
+  position: absolute;
+  width: 8.5%;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 1px solid #a87e5c;
+  left: var(--wheel-x);
+  top: var(--wheel-y);
   background:
-    radial-gradient(circle, #f1c794 0 9%, #886750 10% 15%, #3b202a 16% 20%, transparent 21% 63%, #b38b63 64% 68%, #34212b 69% 78%, #7a6053 79% 85%, #201720 86%),
-    repeating-conic-gradient(from 6deg, #b08b66 0deg 7deg, #583c36 8deg 13deg, #1d111c 14deg 45deg);
-  transform: rotate(var(--wheel-turn, 0rad));
-  box-shadow: inset 0 1px 2px #f5c6948c, 0 1px 2px #100910;
+    radial-gradient(circle, #b6884d 0 12%, transparent 14% 66%, #966c3c 68% 77%, #201321 80%),
+    repeating-conic-gradient(from 4deg, #9d7041 0deg 9deg, #201321 10deg 60deg);
+  transform: translate(-50%, -50%) rotate(calc(var(--wheel-turn, 0rad) * var(--wheel-direction, 1)));
 }
 
-.engine-wheel {
-  position: absolute;
-  height: 30%;
-  top: 64%;
-}
-.engine-wheel-front { left: 44.3%; }
-.engine-wheel-middle { left: 58.3%; }
-.engine-wheel-rear { left: 72.2%; }
+.train-wheel:nth-child(1) { --wheel-x: 16%; --wheel-y: 79%; }
+.train-wheel:nth-child(2) { --wheel-x: 30%; --wheel-y: 81%; }
+.train-wheel:nth-child(3) { --wheel-x: 69%; --wheel-y: 81%; }
+.train-wheel:nth-child(4) { --wheel-x: 83%; --wheel-y: 83%; }
+.train-wheel.train-drive-wheel { width: 11%; }
+.train-wheel.train-drive-wheel-front { --wheel-x: 57%; --wheel-y: 76%; }
+.train-wheel.train-drive-wheel-rear { --wheel-x: 42%; --wheel-y: 73%; }
 
 .city-train-swipe {
   display: none;

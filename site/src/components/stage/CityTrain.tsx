@@ -16,7 +16,7 @@ export function CityTrain({ onOpen }: { onOpen: (city: CityAlbumData) => void })
     return <div className="city-rose-garden city-train-empty">New horizons await.</div>;
   }
 
-  const width = Math.max(1440, 380 + cities.length * 183);
+  const width = Math.max(1630, 890 + cities.length * 183);
 
   return <div className="city-rose-garden city-train-scene">
     <div className="city-ambient-layers constellation-stage-bg" aria-hidden="true">
@@ -42,13 +42,22 @@ export function CityTrain({ onOpen }: { onOpen: (city: CityAlbumData) => void })
           <path d={`${railPath} H${width}`} className="train-rail" />
           <path d={`${railPath} H${width}`} className="train-rail" transform="translate(0 15)" />
         </svg>
-        <div className="train-engine" data-train-x="137" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/life/train/locomotive.webp" alt="" />
-          <i className="train-wheel engine-wheel engine-wheel-front" />
-          <i className="train-wheel engine-wheel engine-wheel-middle" />
-          <i className="train-wheel engine-wheel engine-wheel-rear" />
-        </div>
+        {[137, 350 + cities.length * 183].map((x, index) => (
+          <div className={`train-engine ${index === 0 ? 'train-engine-left' : 'train-engine-right'}`} key={x}
+            data-train-x={x} aria-hidden="true" style={{
+              '--car-x': `${x / width * 100}%`,
+              '--car-y': `${railHeight(x) / 4}%`,
+              '--car-angle': `${railAngle(x)}deg`,
+            } as React.CSSProperties}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <div className="train-engine-body">
+              <img src="/images/life/train/model-engine.webp" alt="" />
+              <i className="train-engine-smoke" />
+              <i className="train-wheel train-drive-wheel train-drive-wheel-front" />
+              <i className="train-wheel train-drive-wheel train-drive-wheel-rear" />
+            </div>
+          </div>
+        ))}
         {cities.map((city, index) => {
           const x = 354 + index * 183;
           const landmark = windows.indexOf(city.slug);
@@ -57,7 +66,7 @@ export function CityTrain({ onOpen }: { onOpen: (city: CityAlbumData) => void })
             '--car-x': `${x / width * 100}%`,
             '--car-y': `${railHeight(x) / 4}%`,
             '--car-angle': `${railAngle(x)}deg`,
-            '--car-color': city.color,
+            '--car-model': `url("/images/life/train/model-${landmark >= 0 ? city.slug : "guangzhou"}.webp")`,
             '--city-window': landmark >= 0
               ? 'url("/images/life/train/city-windows.webp")'
               : scenery ? `url("${scenery.src}")` : 'none',
@@ -66,8 +75,10 @@ export function CityTrain({ onOpen }: { onOpen: (city: CityAlbumData) => void })
           } as React.CSSProperties;
 
           return <button className="train-car" key={city.slug} data-train-x={x} style={style} onClick={() => onOpen(city)}>
-            <span className="train-car-window"><span className="train-city-name">{city.title}</span></span>
+            {landmark < 0 && scenery && <span className="train-car-window" aria-hidden="true" />}
+            <span className="train-city-name">{city.title}</span>
             <span className="train-car-wheels" aria-hidden="true">
+              <i className="train-wheel" /><i className="train-wheel" />
               <i className="train-wheel" /><i className="train-wheel" />
             </span>
           </button>;
