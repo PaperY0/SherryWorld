@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CityTrain, railAngle, railHeight } from './CityTrain';
+import { CityTrain } from './CityTrain';
 import { CityAlbum } from './CityAlbum';
 import type { CityAlbumData } from './city-albums';
 import './stage-weaver.css';
@@ -22,35 +22,6 @@ export function StageWeaver({ enabled }: { enabled: boolean }) {
         onUpdate: () => { host.dataset.doorProgress = String(timeline.progress()); },
         scrollTrigger: { trigger: host, start: 'top top', end: 'bottom bottom', scrub: .4, invalidateOnRefresh: true, onUpdate: trigger => { host.dataset.scrollProgress = String(trigger.progress); } },
       });
-      const travel = { distance: 0 };
-      const track = host.querySelector<HTMLElement>('.city-train-track');
-      const parts = Array.from(host.querySelectorAll<HTMLElement>('[data-train-x]'), element => ({
-        element,
-        start: Number(element.dataset.trainX),
-      }));
-      let automaticDistance = 0;
-      let elapsed = 0;
-      const updateTrain = () => {
-        const distance = travel.distance + automaticDistance;
-        track?.style.setProperty('--wheel-turn', `${distance / 14}rad`);
-        for (const { element, start } of parts) {
-          const x = start + distance;
-          element.style.setProperty('--travel-x', String(distance));
-          element.style.setProperty('--travel-y', `${(railHeight(x) - railHeight(start)) / 4}%`);
-          element.style.setProperty('--travel-angle', `${railAngle(x) - railAngle(start)}deg`);
-        }
-      };
-      const advanceTrain = (_time: number, delta: number) => {
-        const progress = timeline.time();
-        const interacting = track?.querySelector('.train-car:hover, .train-car:focus-visible');
-        if (progress < 1.15 || progress > 3 || interacting || host.querySelector('dialog[open]') || document.hidden) return;
-        elapsed = Math.min(1, elapsed + Math.min(delta, 50) / 36000);
-        automaticDistance = 145 * (1 - (1 - elapsed) ** 2);
-        updateTrain();
-        if (elapsed === 1) gsap.ticker.remove(advanceTrain);
-      };
-      gsap.ticker.add(advanceTrain);
-      timeline.to(travel, { distance: 75, duration: 1.85, ease: 'none', onUpdate: updateTrain }, 1.15);
       timeline.fromTo(host.querySelector('.weaver-door-left'), { xPercent: 0 }, { xPercent: -100, duration: 1, ease: 'none' }, .15)
         .fromTo(host.querySelector('.weaver-door-right'), { xPercent: 0 }, { xPercent: 100, duration: 1, ease: 'none' }, .15)
         .to(host.querySelector('.weaver-door-left'), { xPercent: 0, duration: 1, ease: 'none' }, 3)
@@ -59,14 +30,7 @@ export function StageWeaver({ enabled }: { enabled: boolean }) {
       host.dataset.doorProgress = '0';
       host.dataset.scrollProgress = '0';
       host.dataset.motionReady = 'true';
-      return () => {
-        gsap.ticker.remove(advanceTrain);
-        delete host.dataset.motionReady;
-        track?.style.removeProperty('--wheel-turn');
-        for (const { element } of parts) {
-          for (const property of ['--travel-x', '--travel-y', '--travel-angle']) element.style.removeProperty(property);
-        }
-      };
+      return () => { delete host.dataset.motionReady; };
     }, host);
     return () => media.revert();
   }, [enabled]);
@@ -74,7 +38,7 @@ export function StageWeaver({ enabled }: { enabled: boolean }) {
     <div className="weaver-viewport">
       <h2 className="weaver-accessible-title" id="weaver-title">Weaver — Life in tapestry</h2>
       <div className="weaver-scene">
-        <CityTrain onOpen={setCity} />
+        <CityTrain onOpen={setCity} suspended={city !== null} />
       </div>
       <div className="weaver-doors" aria-hidden="true">
         <div className="weaver-door weaver-door-left">{doorCopy}</div>

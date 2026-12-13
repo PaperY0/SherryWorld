@@ -74,7 +74,9 @@ test('Weaver opens two clipped title doors from a narrow central slit and closes
   await seek(.98);expect(await gap()).toBeLessThan(2);
   await seek(.1);expect(await gap()).toBeGreaterThan(80);expect(await gap()).toBeLessThan(720);
   await page.setViewportSize({width:390,height:844});
-  await seek(.45);expect(await gap()).toBeGreaterThan(385);
+  await seek(.45);
+  const mobileWidth=await host.locator('.weaver-viewport').evaluate(el=>el.clientWidth);
+  await expect.poll(gap).toBeGreaterThan(mobileWidth-2);
   expect(await host.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   await page.screenshot({path:'../work/weaver-doors-mobile.png'});
 });
