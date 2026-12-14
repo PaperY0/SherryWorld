@@ -1,33 +1,35 @@
 .city-train-empty { display: grid; place-items: center; }
-
 .city-train-scene .city-garden-heading { z-index: 2; }
 
 .city-train-scene .constellation-stage-bg {
-  background: radial-gradient(ellipse at 57% 59%, #371b2b, #161019 60%, #09060c 92%);
+  background: radial-gradient(ellipse at 60% 48%, #35202e, #19101a 58%, #0c080e 90%);
 }
 
-.city-train-scene .pink-nebula-sky { opacity: .52; }
+.city-train-scene .pink-nebula-sky { opacity: .5; }
 
 .city-train-display {
   position: absolute;
-  inset: 23% 0 8%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  align-items: center;
-  overflow: clip;
-  mix-blend-mode: screen;
-  mask-image: linear-gradient(transparent, #000 12% 91%, transparent);
+  inset: 22% 0 7%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
+
+.city-train-viewport {
+  overflow: hidden;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: #a47587 #261921;
+}
+
+.city-train-display[data-arrived] .city-train-viewport { overflow-x: auto; }
 
 .city-train-frame {
   position: relative;
-  width: min(115%, 216svh);
+  width: max(890px, 100%);
+  max-width: max(890px, 125svh);
+  margin-inline: auto;
   aspect-ratio: 16 / 9;
-  justify-self: end;
-  translate: 0 -9%;
-  transform: scale(calc(.84 + .16 * var(--approach, 0)));
-  transform-origin: 88% 53%;
 }
 
 .city-train-film {
@@ -35,40 +37,56 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  mask-image: linear-gradient(transparent 12%, #000 34% 80%, transparent 99%),
-    linear-gradient(90deg, transparent, #000 10% 91%, #0008 100%);
+  object-fit: contain;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 12% 90%, transparent),
+    linear-gradient(90deg, transparent, #000 6% 94%, transparent);
   mask-composite: intersect;
 }
 
+.city-train-display[data-arrived] .city-train-arrival { visibility: hidden; }
+.city-train-display:not([data-arrived]) .city-train-platform { visibility: hidden; }
+
 .city-train-window {
   position: absolute;
-  display: block;
   border: 0;
+  border-radius: 5%;
   background: transparent;
-  color: #fff1d5;
+  color: #fff1dc;
   padding: 0;
-  z-index: 1;
+  cursor: pointer;
 }
 
 .city-train-window span {
   position: absolute;
   right: 5%;
-  top: 0;
+  top: 9%;
   white-space: nowrap;
-  font: clamp(12px, 1.12vw, 23px)/1.15 StageLoadingScript, Georgia, cursive;
+  font: clamp(18px, 1.65vw, 31px)/1.15 StageLoadingScript, Georgia, cursive;
 }
 
 .city-train-window:hover,
 .city-train-window:focus-visible {
   outline: 1px solid #ffe3ad;
-  outline-offset: 1px;
   background: #f5c79524;
 }
 
+.city-train-skip, .city-train-hint {
+  align-self: center;
+  margin: 7px 0 0;
+  color: #e9c0cb;
+  font: 12px/1.4 Georgia, serif;
+}
+
+.city-train-skip {
+  border: 0;
+  border-bottom: 1px solid #b88096;
+  padding: 6px 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
 .city-train-stations {
-  position: absolute;
-  bottom: 1%;
-  width: 100%;
   display: flex;
   justify-content: safe center;
   gap: 12px;
@@ -82,49 +100,4 @@
   color: #efc4b8;
   padding: 5px 9px;
   font: 20px/1.2 StageLoadingScript, Georgia, cursive;
-}
-
-@media (max-width: 700px) {
-  .city-train-display { inset: 24% 0 9%; }
-  .city-train-frame { width: 117%; translate: 0 -3%; }
-  .city-train-window span { top: -30%; font-size: clamp(10px, 2.8vw, 15px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .city-train-frame { transform: none; }
-}
-
-.city-train-display > canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.city-train-display[data-live] { mix-blend-mode: normal; }
-.city-train-display[data-live] .city-train-film { display: none; }
-.city-train-display[data-live] .city-train-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-  translate: none;
-  transform: none;
-  pointer-events: none;
-}
-.city-train-display[data-live] .city-train-window {
-  left: 0 !important;
-  top: 0 !important;
-  pointer-events: auto;
-  cursor: pointer;
-}
-.city-train-display[data-live] .city-train-window span {
-  top: 1%;
-  right: 3%;
-  font-size: clamp(11px, 1.35vw, 24px);
-}
-@media (max-width: 700px) {
-  .city-train-display[data-live] .city-train-window span { top: -14px; }
-  .city-train-window::after { content: ''; position: absolute; inset: -12px 0; }
 }

@@ -7,7 +7,7 @@ test('city train shows the rendered scene and opens each album', async ({ page }
   await page.goto('/stage');
   const train = page.getByRole('region', { name: 'City train' });
   await expect(train.getByRole('button')).toHaveText(cities);
-  await expect(train.locator('.city-train-film')).toHaveAttribute('src', /constellation-poster/);
+  await expect(train.locator('.city-train-platform')).toHaveAttribute('src', /rose-arrival-platform/);
   for (const city of cities) {
     await train.getByRole('button', { name: city, exact: true }).press('Enter');
     const album = page.getByRole('dialog', { name: new RegExp(city) });
@@ -41,38 +41,35 @@ test('the Weaver doors reveal the train in the normal scroll experience', async 
   }));
   const car = page.getByRole('button', { name: 'Qingdao', exact: true });
   await expect.poll(() => weaver.getAttribute('data-door-progress').then(Number)).toBeGreaterThan(.43);
-  await expect(weaver.getByRole('region', { name: 'City train' })).toHaveAttribute('data-live', 'true', { timeout: 15000 });
+  await expect(weaver.getByRole('region', { name: 'City train' })).toHaveAttribute('data-arrived', 'true', { timeout: 16000 });
+  const film = weaver.locator('video');
+  expect(await film.evaluate((video: HTMLVideoElement) => video.ended)).toBe(true);
   await expect(car).toBeVisible();
   const bounds = (await car.boundingBox())!;
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await expect(page.getByRole('dialog', { name: /Qingdao/ })).toBeVisible();
 });
 
-for (const deltaY of [650, -650]) {
-  const direction = deltaY > 0 ? 'down' : 'up';
-  test(`the train travels forward and scrolling ${direction} temporarily boosts it`, async ({ page }) => {
-    await page.goto('/stage');
-    const weaver = page.locator('.stage-weaver');
-    await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
-    await weaver.evaluate(el => scrollTo({
-      top: el.getBoundingClientRect().top + scrollY + (el.getBoundingClientRect().height - innerHeight) * .45,
-      behavior: 'instant',
-    }));
-    const train = weaver.getByRole('region', { name: 'City train' });
-    const distance = () => train.getAttribute('data-distance').then(Number);
-    const speed = () => train.getAttribute('data-speed').then(Number);
-    await expect.poll(distance, { timeout: 15000 }).toBeGreaterThan(0);
-    const initialDistance = await distance();
-    await expect.poll(distance).toBeGreaterThan(initialDistance + .3);
-    await expect.poll(speed).toBeCloseTo(.85, 1);
 
-    await train.hover();
-    const beforeBoost = await distance();
-    await page.mouse.wheel(0, deltaY);
-    await expect.poll(speed).toBeGreaterThan(1.1);
-    await expect.poll(distance).toBeGreaterThan(beforeBoost);
-    await expect.poll(speed, { timeout: 12000 }).toBeCloseTo(.85, 1);
-    const afterBoost = await distance();
-    await expect.poll(distance).toBeGreaterThan(afterBoost + .3);
-  });
-}
+test('the wheel moves the parked train view horizontally', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/stage');
+  const viewport = page.locator('.city-train-viewport');
+  await viewport.scrollIntoViewIfNeeded();
+  await viewport.hover();
+  await page.mouse.wheel(0, 180);
+  await expect.poll(() => viewport.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+});
+
+test('a failed video still opens the city windows', async ({ page }) => {
+  await page.route('**/rose-arrival.mp4', route => route.abort());
+  await page.goto('/stage');
+  const weaver = page.locator('.stage-weaver');
+  await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
+  await weaver.evaluate(el => scrollTo({
+    top: el.getBoundingClientRect().top + scrollY + (el.getBoundingClientRect().height - innerHeight) * .45,
+    behavior: 'instant',
+  }));
+  await expect(weaver.getByRole('button', { name: 'Shanghai', exact: true })).toBeVisible();
+});

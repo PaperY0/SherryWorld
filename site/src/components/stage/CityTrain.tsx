@@ -1,21 +1,20 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { CityAlbumData } from './city-albums';
 import { useSiteContent } from './SiteContentProvider';
-
 import './city-rose-garden.css';
 import './city-train.css';
 
-// Normalized bounds on the static fallback poster.
-const windows: Record<string, number[]> = {
-  "guangzhou": [0.4092, 0.489, 0.5067, 0.573],
-  "shenzhen": [0.5232, 0.4649, 0.6067, 0.5306],
-  "qingdao": [0.6212, 0.4473, 0.693, 0.5023],
-  "shanghai": [0.7055, 0.4333, 0.7671, 0.4814],
-  "beijing": [0.7776, 0.4217, 0.8302, 0.4647]
+const assetPath = '/images/life/train/rose-arrival';
+// Pixel bounds on the 960 × 540 reference of the decoded final frame.
+const windows: Record<string, [number, number, number, number]> = {
+  guangzhou: [361, 282, 491, 393],
+  shenzhen: [507, 254, 619, 351],
+  qingdao: [630, 236, 726, 321],
+  shanghai: [738, 221, 822, 296],
+  beijing: [832, 209, 904, 276],
 };
-type Train = Awaited<ReturnType<typeof import('./train-engine').createTrain>>;
 
 export function CityTrain({ onOpen, suspended }: {
   onOpen: (city: CityAlbumData) => void;
@@ -23,83 +22,113 @@ export function CityTrain({ onOpen, suspended }: {
 }) {
   const { cities } = useSiteContent();
   const displayRef = useRef<HTMLElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [started, setStarted] = useState(false);
+  const [ready, setReady] = useState(false);
+  const readyRef = useRef(false);
+  const suspendedRef = useRef(suspended);
+  const hasCities = cities.length > 0;
+
+  function arrive() {
+    readyRef.current = true;
+    setReady(true);
+  }
+
+  useEffect(() => {
+    suspendedRef.current = suspended;
+    if (suspended) videoRef.current?.pause();
+  }, [suspended]);
 
   useEffect(() => {
     const display = displayRef.current;
-    if (!display) return;
-    const buttons = Array.from(display.querySelectorAll<HTMLButtonElement>('[data-window-city]'));
-    const initialStyles = buttons.map(button => button.style.cssText);
+    const viewport = viewportRef.current;
+    const video = videoRef.current;
+    if (!display || !viewport || !video) return;
+
     const weaver = display.closest<HTMLElement>('.stage-weaver');
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    let train: Train | undefined;
-    let inView = false, loading = false, disposed = false;
-    let frame = 0, previous = 0;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = false;
+    let hasStarted = false;
+    let active = false;
+    let frame = 0;
 
-    function tick(now: number) {
-      train!.draw(previous ? Math.min(.1, (now - previous) / 1000) : 0);
-      previous = now;
-      if (!display!.dataset.live) display!.dataset.live = 'true';
-      frame = requestAnimationFrame(tick);
-    }
+    const followArrival = () => {
+      if (!active || readyRef.current) return;
+      if (Number.isFinite(video.duration)) {
+        const max = viewport.scrollWidth - viewport.clientWidth;
+        const progress = Math.min(1, video.currentTime / (video.duration * .92));
+        viewport.scrollLeft = max * (1 - progress * .5);
+      }
+      frame = requestAnimationFrame(followArrival);
+    };
 
-    function update() {
-      const progress = Number(weaver?.dataset.doorProgress ?? 0);
-      const active = inView && !document.hidden && !reducedMotion.matches &&
-        progress > .18 && progress < .81 && !display!.hasAttribute('data-suspended');
-      if (!active) {
-        cancelAnimationFrame(frame);
-        previous = frame = 0;
+    const sync = () => {
+      if (readyRef.current) return;
+      if (motion.matches) {
+        arrive();
         return;
       }
-      if (train) {
-        if (!frame) frame = requestAnimationFrame(tick);
-      } else if (!loading) {
-        loading = true;
-        void import('./train-engine').then(module => module.createTrain(display!, buttons)).then(scene => {
-          if (disposed) return scene.dispose();
-          train = scene;
-          update();
-        }).catch(() => { /* Keep the clickable poster if WebGL is unavailable. */ });
-      }
-    }
 
-    function onWheel(event: WheelEvent) {
-      if (!frame || !train || event.ctrlKey || !event.deltaY) return;
-      const progress = Number(weaver?.dataset.doorProgress);
-      if (progress < .27 || progress > .69) return;
-      event.preventDefault();
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? display!.clientHeight : 1;
-      train.accelerate(Math.abs(event.deltaY) * unit);
-    }
+      const progress = Number(weaver?.dataset.doorProgress ?? 0);
+      const shouldPlay = visible && !document.hidden && !suspendedRef.current &&
+        progress >= .26 && progress <= .74;
+      if (shouldPlay === active) return;
+      active = shouldPlay;
+      if (!active) {
+        cancelAnimationFrame(frame);
+        video.pause();
+        return;
+      }
+      if (!hasStarted) {
+        hasStarted = true;
+        setStarted(true);
+        video.src = assetPath + '.mp4';
+      }
+      followArrival();
+      void video.play().catch(error => {
+        if (active && !(error instanceof DOMException && error.name === 'AbortError')) arrive();
+      });
+    };
 
     const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      update();
+      visible = entry.isIntersecting;
+      sync();
     });
     observer.observe(display);
-    const changes = new MutationObserver(update);
+
+    const changes = new MutationObserver(sync);
     if (weaver) changes.observe(weaver, { attributeFilter: ['data-door-progress'] });
     changes.observe(display, { attributeFilter: ['data-suspended'] });
-    display.addEventListener('wheel', onWheel, { passive: false });
-    reducedMotion.addEventListener('change', update);
-    document.addEventListener('visibilitychange', update);
+
+    const wheel = (event: WheelEvent) => {
+      if (!readyRef.current || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientWidth : 1;
+      const previous = viewport.scrollLeft;
+      viewport.scrollLeft += event.deltaY * unit;
+      if (viewport.scrollLeft !== previous) event.preventDefault();
+    };
+    viewport.addEventListener('wheel', wheel, { passive: false });
+    motion.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+    sync();
+
     return () => {
-      disposed = true;
+      cancelAnimationFrame(frame);
       observer.disconnect();
       changes.disconnect();
-      cancelAnimationFrame(frame);
-      display.removeEventListener('wheel', onWheel);
-      reducedMotion.removeEventListener('change', update);
-      document.removeEventListener('visibilitychange', update);
-      train?.dispose();
-      delete display.dataset.live;
-      buttons.forEach((button, i) => { button.style.cssText = initialStyles[i]; });
+      viewport.removeEventListener('wheel', wheel);
+      motion.removeEventListener('change', sync);
+      document.removeEventListener('visibilitychange', sync);
+      video.pause();
     };
-  }, [cities]);
+  }, [hasCities]);
 
-  if (!cities.length) {
-    return <div className="city-rose-garden city-train-empty">New horizons await.</div>;
-  }
+  useEffect(() => {
+    if (ready) videoRef.current?.pause();
+  }, [ready]);
+
+  if (!hasCities) return <div className="city-rose-garden city-train-empty">New horizons await.</div>;
 
   return <div className="city-rose-garden city-train-scene">
     <div className="city-ambient-layers constellation-stage-bg" aria-hidden="true">
@@ -112,23 +141,37 @@ export function CityTrain({ onOpen, suspended }: {
       <p>WEAVER / THE PLACES I KEEP</p>
       <h3>A constellation of <em>horizons.</em></h3>
     </header>
-    <section ref={displayRef} className="city-train-display" aria-label="City train" data-suspended={suspended || undefined}>
-      <div className="city-train-frame">
-        <img className="city-train-film" src="/images/life/train/constellation-poster.webp" alt="" />
-        {cities.filter(city => windows[city.slug]).map(city => {
-          const [x, y, right, bottom] = windows[city.slug];
-          return <button type="button" className="city-train-window" data-window-city={city.slug}
-            style={{ left: x * 100 + '%', top: y * 100 + '%', width: (right-x) * 100 + '%', height: (bottom-y) * 100 + '%' }}
-            key={city.slug} onClick={() => onOpen(city)}>
-            <span>{city.title}</span>
-          </button>;
-        })}
+    <section ref={displayRef} className="city-train-display" aria-label="City train"
+      data-arrived={ready || undefined} data-suspended={suspended || undefined}>
+      <div className="city-train-viewport" ref={viewportRef}>
+        <div className="city-train-frame">
+          <img className="city-train-film city-train-platform" src={assetPath + '-platform.webp'} alt="" />
+          <video className="city-train-film city-train-arrival" ref={videoRef}
+            poster={assetPath + '-preview.webp'} muted playsInline preload="none" aria-hidden="true"
+            onEnded={arrive} onError={arrive} />
+          {ready && cities.filter(city => Object.hasOwn(windows, city.slug)).map(city => {
+            const [x0, y0, x1, y1] = windows[city.slug];
+            const style: CSSProperties = {
+              left: x0 / 9.6 + '%', top: y0 / 5.4 + '%',
+              width: (x1 - x0) / 9.6 + '%', height: (y1 - y0) / 5.4 + '%',
+            };
+            return <button type="button" className="city-train-window" data-window-city={city.slug}
+              style={style} key={city.slug} onClick={() => onOpen(city)}>
+              <span>{city.title}</span>
+            </button>;
+          })}
+        </div>
       </div>
-      {cities.some(city => !windows[city.slug]) && <div className="city-train-stations">
-        {cities.filter(city => !windows[city.slug]).map(city => (
-          <button type="button" key={city.slug} onClick={() => onOpen(city)}>{city.title}</button>
-        ))}
-      </div>}
+      {ready ? <>
+        <p className="city-train-hint">Scroll to explore · Select a window</p>
+        {cities.some(city => !Object.hasOwn(windows, city.slug)) && <div className="city-train-stations">
+          {cities.filter(city => !Object.hasOwn(windows, city.slug)).map(city => (
+            <button type="button" key={city.slug} onClick={() => onOpen(city)}>{city.title}</button>
+          ))}
+        </div>}
+      </> : <button type="button" className="city-train-skip" onClick={arrive}>
+        {started ? 'Skip arrival' : 'Explore the cities'}
+      </button>}
     </section>
   </div>;
 }
