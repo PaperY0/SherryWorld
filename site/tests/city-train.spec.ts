@@ -7,8 +7,7 @@ test('city train shows the rendered scene and opens each album', async ({ page }
   await page.goto('/stage');
   const train = page.getByRole('region', { name: 'City train' });
   await expect(train.getByRole('button')).toHaveText(cities);
-  await expect(train.locator('video')).toHaveAttribute('poster', /constellation-poster/);
-  expect(await train.locator('video').evaluate(video => (video as HTMLVideoElement).paused)).toBe(true);
+  await expect(train.locator('.city-train-film')).toHaveAttribute('src', /constellation-poster/);
   for (const city of cities) {
     await train.getByRole('button', { name: city, exact: true }).press('Enter');
     const album = page.getByRole('dialog', { name: new RegExp(city) });
@@ -42,29 +41,38 @@ test('the Weaver doors reveal the train in the normal scroll experience', async 
   }));
   const car = page.getByRole('button', { name: 'Qingdao', exact: true });
   await expect.poll(() => weaver.getAttribute('data-door-progress').then(Number)).toBeGreaterThan(.43);
-  await car.click();
+  await expect(weaver.getByRole('region', { name: 'City train' })).toHaveAttribute('data-live', 'true', { timeout: 15000 });
+  await expect(car).toBeVisible();
+  const bounds = (await car.boundingBox())!;
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await expect(page.getByRole('dialog', { name: /Qingdao/ })).toBeVisible();
 });
 
-test('the train approaches and wheel input advances and reverses the rendered scene', async ({ page }) => {
-  await page.goto('/stage');
-  const weaver = page.locator('.stage-weaver');
-  await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
-  await weaver.evaluate(el => scrollTo({
-    top: el.getBoundingClientRect().top + scrollY + (el.getBoundingClientRect().height - innerHeight) * .45,
-    behavior: 'instant',
-  }));
-  const film = weaver.locator('video');
-  await expect.poll(() => film.evaluate(video => (video as HTMLVideoElement).currentTime), { timeout: 15000 }).toBeGreaterThan(0);
-  await expect.poll(() => film.evaluate(video => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(1.5);
-  const window = weaver.getByRole('button', { name: 'Beijing', exact: true });
-  const before = (await window.boundingBox())!.x;
-  await window.hover();
-  await page.mouse.wheel(0, 650);
-  await expect.poll(() => film.evaluate(video => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(3.7);
-  await expect.poll(async () => (await window.boundingBox())!.x).toBeGreaterThan(before + 25);
-  await page.mouse.wheel(0, -400);
-  await expect.poll(() => film.evaluate(video => (video as HTMLVideoElement).currentTime)).toBeLessThan(3.3);
-  await window.click();
-  await expect(page.getByRole('dialog', { name: /Beijing/ })).toBeVisible();
-});
+for (const deltaY of [650, -650]) {
+  const direction = deltaY > 0 ? 'down' : 'up';
+  test(`the train travels forward and scrolling ${direction} temporarily boosts it`, async ({ page }) => {
+    await page.goto('/stage');
+    const weaver = page.locator('.stage-weaver');
+    await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
+    await weaver.evaluate(el => scrollTo({
+      top: el.getBoundingClientRect().top + scrollY + (el.getBoundingClientRect().height - innerHeight) * .45,
+      behavior: 'instant',
+    }));
+    const train = weaver.getByRole('region', { name: 'City train' });
+    const distance = () => train.getAttribute('data-distance').then(Number);
+    const speed = () => train.getAttribute('data-speed').then(Number);
+    await expect.poll(distance, { timeout: 15000 }).toBeGreaterThan(0);
+    const initialDistance = await distance();
+    await expect.poll(distance).toBeGreaterThan(initialDistance + .3);
+    await expect.poll(speed).toBeCloseTo(.85, 1);
+
+    await train.hover();
+    const beforeBoost = await distance();
+    await page.mouse.wheel(0, deltaY);
+    await expect.poll(speed).toBeGreaterThan(1.1);
+    await expect.poll(distance).toBeGreaterThan(beforeBoost);
+    await expect.poll(speed, { timeout: 12000 }).toBeCloseTo(.85, 1);
+    const afterBoost = await distance();
+    await expect.poll(distance).toBeGreaterThan(afterBoost + .3);
+  });
+}

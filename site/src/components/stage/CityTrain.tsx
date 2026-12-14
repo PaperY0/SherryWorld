@@ -1,120 +1,103 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef } from 'react';
 import type { CityAlbumData } from './city-albums';
 import { useSiteContent } from './SiteContentProvider';
-import projections from './train-window-projections.json';
+
 import './city-rose-garden.css';
 import './city-train.css';
 
-const windows: Record<string, number[][]> = projections.cities;
-const approachTime = 1.6;
-const endTime = 31 * projections.step / projections.fps;
-
-// Window bounds come from the Blender camera used to render the film.
-function windowStyle(slug: string, time: number): CSSProperties {
-  const frames = windows[slug];
-  const position = Math.min(frames.length - 1, time * projections.fps / projections.step);
-  const index = Math.floor(position);
-  const [left, top, right, bottom] = frames[index].map((value, axis) =>
-    value + ((frames[index + 1]?.[axis] ?? value) - value) * (position - index));
-  return {
-    left: `${left * 100}%`,
-    top: `${top * 100}%`,
-    width: `${(right - left) * 100}%`,
-    height: `${(bottom - top) * 100}%`,
-  };
-}
+// Normalized bounds on the static fallback poster.
+const windows: Record<string, number[]> = {
+  "guangzhou": [0.4092, 0.489, 0.5067, 0.573],
+  "shenzhen": [0.5232, 0.4649, 0.6067, 0.5306],
+  "qingdao": [0.6212, 0.4473, 0.693, 0.5023],
+  "shanghai": [0.7055, 0.4333, 0.7671, 0.4814],
+  "beijing": [0.7776, 0.4217, 0.8302, 0.4647]
+};
+type Train = Awaited<ReturnType<typeof import('./train-engine').createTrain>>;
 
 export function CityTrain({ onOpen, suspended }: {
   onOpen: (city: CityAlbumData) => void;
   suspended: boolean;
 }) {
   const { cities } = useSiteContent();
-  const videoRef = useRef<HTMLVideoElement>(null);
   const displayRef = useRef<HTMLElement>(null);
-  const frameRef = useRef<HTMLDivElement>(null);
-  const controlled = useRef(false);
-  const hasCities = cities.length > 0;
 
   useEffect(() => {
-    const video = videoRef.current;
     const display = displayRef.current;
-    const frame = frameRef.current;
-    if (!video || !display || !frame) return;
-
-    const buttons = Array.from(frame.querySelectorAll<HTMLButtonElement>('[data-window-city]'));
+    if (!display) return;
+    const buttons = Array.from(display.querySelectorAll<HTMLButtonElement>('[data-window-city]'));
+    const initialStyles = buttons.map(button => button.style.cssText);
     const weaver = display.closest<HTMLElement>('.stage-weaver');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    let inView = false;
-    let requestedTime = video.currentTime;
-    let renderFrame = 0;
+    let train: Train | undefined;
+    let inView = false, loading = false, disposed = false;
+    let frame = 0, previous = 0;
 
-    const syncWindows = () => {
-      const time = video.currentTime;
-      for (const button of buttons) Object.assign(button.style, windowStyle(button.dataset.windowCity!, time));
-      frame.style.setProperty('--approach', String(Math.min(1, time / approachTime)));
-    };
+    function tick(now: number) {
+      train!.draw(previous ? Math.min(.1, (now - previous) / 1000) : 0);
+      previous = now;
+      if (!display!.dataset.live) display!.dataset.live = 'true';
+      frame = requestAnimationFrame(tick);
+    }
 
-    const followPlayback = () => {
-      if (!controlled.current && video.currentTime >= approachTime) video.pause();
-      syncWindows();
-      renderFrame = video.paused ? 0 : requestAnimationFrame(followPlayback);
-    };
-
-    const updatePlayback = () => {
-      const doorProgress = Number(weaver?.dataset.doorProgress ?? 0);
-      if (!inView || doorProgress < .26 || doorProgress > .76 ||
-          suspended || reducedMotion.matches || document.hidden ||
-          controlled.current || video.currentTime >= approachTime) {
-        video.pause();
+    function update() {
+      const progress = Number(weaver?.dataset.doorProgress ?? 0);
+      const active = inView && !document.hidden && !reducedMotion.matches &&
+        progress > .18 && progress < .81 && !display!.hasAttribute('data-suspended');
+      if (!active) {
+        cancelAnimationFrame(frame);
+        previous = frame = 0;
         return;
       }
-      video.playbackRate = .55;
-      void video.play().then(() => {
-        if (!renderFrame) renderFrame = requestAnimationFrame(followPlayback);
-      }).catch(() => {});
-    };
+      if (train) {
+        if (!frame) frame = requestAnimationFrame(tick);
+      } else if (!loading) {
+        loading = true;
+        void import('./train-engine').then(module => module.createTrain(display!, buttons)).then(scene => {
+          if (disposed) return scene.dispose();
+          train = scene;
+          update();
+        }).catch(() => { /* Keep the clickable poster if WebGL is unavailable. */ });
+      }
+    }
 
-    const onWheel = (event: WheelEvent) => {
-      if (reducedMotion.matches || suspended || event.ctrlKey || !video.readyState || !event.deltaY) return;
-      const current = controlled.current ? requestedTime : video.currentTime;
-      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? display.clientHeight : 1);
-      const next = Math.max(0, Math.min(endTime, current + delta * .004));
-      if (Math.abs(next - current) < .001) return;
+    function onWheel(event: WheelEvent) {
+      if (!frame || !train || event.ctrlKey || !event.deltaY) return;
+      const progress = Number(weaver?.dataset.doorProgress);
+      if (progress < .27 || progress > .69) return;
       event.preventDefault();
-      controlled.current = true;
-      requestedTime = next;
-      video.pause();
-      video.currentTime = next;
-    };
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? display!.clientHeight : 1;
+      train.accelerate(Math.abs(event.deltaY) * unit);
+    }
 
     const observer = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
-      updatePlayback();
-    }, { threshold: 0.3 });
+      update();
+    });
     observer.observe(display);
-    const doors = new MutationObserver(updatePlayback);
-    if (weaver) doors.observe(weaver, { attributeFilter: ['data-door-progress'] });
+    const changes = new MutationObserver(update);
+    if (weaver) changes.observe(weaver, { attributeFilter: ['data-door-progress'] });
+    changes.observe(display, { attributeFilter: ['data-suspended'] });
     display.addEventListener('wheel', onWheel, { passive: false });
-    video.addEventListener('seeked', syncWindows);
-    reducedMotion.addEventListener('change', updatePlayback);
-    document.addEventListener('visibilitychange', updatePlayback);
-    syncWindows();
-
+    reducedMotion.addEventListener('change', update);
+    document.addEventListener('visibilitychange', update);
     return () => {
+      disposed = true;
       observer.disconnect();
-      doors.disconnect();
-      cancelAnimationFrame(renderFrame);
+      changes.disconnect();
+      cancelAnimationFrame(frame);
       display.removeEventListener('wheel', onWheel);
-      video.removeEventListener('seeked', syncWindows);
-      reducedMotion.removeEventListener('change', updatePlayback);
-      document.removeEventListener('visibilitychange', updatePlayback);
-      video.pause();
+      reducedMotion.removeEventListener('change', update);
+      document.removeEventListener('visibilitychange', update);
+      train?.dispose();
+      delete display.dataset.live;
+      buttons.forEach((button, i) => { button.style.cssText = initialStyles[i]; });
     };
-  }, [suspended, cities, hasCities]);
+  }, [cities]);
 
-  if (!hasCities) {
+  if (!cities.length) {
     return <div className="city-rose-garden city-train-empty">New horizons await.</div>;
   }
 
@@ -129,24 +112,17 @@ export function CityTrain({ onOpen, suspended }: {
       <p>WEAVER / THE PLACES I KEEP</p>
       <h3>A constellation of <em>horizons.</em></h3>
     </header>
-    <section ref={displayRef} className="city-train-display" aria-label="City train">
-      <div ref={frameRef} className="city-train-frame">
-        <video
-          ref={videoRef}
-          className="city-train-film"
-          src="/images/life/train/constellation-rose.mp4"
-          poster="/images/life/train/constellation-poster.webp"
-          muted
-          playsInline
-          preload="none"
-          aria-hidden="true"
-        />
-        {cities.filter(city => windows[city.slug]).map(city => (
-          <button type="button" className="city-train-window" data-window-city={city.slug}
-            style={windowStyle(city.slug, 0)} key={city.slug} onClick={() => onOpen(city)}>
+    <section ref={displayRef} className="city-train-display" aria-label="City train" data-suspended={suspended || undefined}>
+      <div className="city-train-frame">
+        <img className="city-train-film" src="/images/life/train/constellation-poster.webp" alt="" />
+        {cities.filter(city => windows[city.slug]).map(city => {
+          const [x, y, right, bottom] = windows[city.slug];
+          return <button type="button" className="city-train-window" data-window-city={city.slug}
+            style={{ left: x * 100 + '%', top: y * 100 + '%', width: (right-x) * 100 + '%', height: (bottom-y) * 100 + '%' }}
+            key={city.slug} onClick={() => onOpen(city)}>
             <span>{city.title}</span>
-          </button>
-        ))}
+          </button>;
+        })}
       </div>
       {cities.some(city => !windows[city.slug]) && <div className="city-train-stations">
         {cities.filter(city => !windows[city.slug]).map(city => (
