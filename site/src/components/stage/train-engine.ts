@@ -157,7 +157,7 @@ export async function createTrain(display: HTMLElement, buttons: HTMLButtonEleme
 
     const span = Math.max(46 - approach * 4, camera.aspect * 10.5);
     camera.position.set(8 - 5 * approach, 12, -38 + 8 * approach);
-    camera.lookAt(lead - 14.8, 1.65, 2);
+    camera.lookAt(lead - 14.8 - 2.5 * approach, 1.65, 2);
     camera.fov = 2 * Math.atan(span / (2 * camera.aspect * camera.position.length())) * 180 / Math.PI;
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
