@@ -6,14 +6,14 @@ import { useSiteContent } from './SiteContentProvider';
 import './city-rose-garden.css';
 import './city-train.css';
 
-const assetPath = '/images/life/train/rose-arrival';
+const assetPath = '/images/life/train/rose-platform';
 // Pixel bounds on the 960 × 540 reference of the decoded final frame.
 const windows: Record<string, [number, number, number, number]> = {
-  guangzhou: [361, 282, 491, 393],
-  shenzhen: [507, 254, 619, 351],
-  qingdao: [630, 236, 726, 321],
-  shanghai: [738, 221, 822, 296],
-  beijing: [832, 209, 904, 276],
+  guangzhou: [242, 285, 372, 379],
+  shenzhen: [394, 291, 516, 379],
+  qingdao: [551, 295, 674, 383],
+  shanghai: [706, 296, 826, 380],
+  beijing: [853, 293, 928, 376],
 };
 
 export function CityTrain({ onOpen, suspended }: {
@@ -58,7 +58,8 @@ export function CityTrain({ onOpen, suspended }: {
       if (Number.isFinite(video.duration)) {
         const max = viewport.scrollWidth - viewport.clientWidth;
         const progress = Math.min(1, video.currentTime / (video.duration * .92));
-        viewport.scrollLeft = max * (1 - progress * .5);
+        const firstWindow = viewport.scrollWidth * .22;
+        viewport.scrollLeft = max + (Math.min(max, firstWindow) - max) * progress;
       }
       frame = requestAnimationFrame(followArrival);
     };
@@ -125,7 +126,10 @@ export function CityTrain({ onOpen, suspended }: {
   }, [hasCities]);
 
   useEffect(() => {
-    if (ready) videoRef.current?.pause();
+    if (!ready) return;
+    videoRef.current?.pause();
+    const viewport = viewportRef.current;
+    if (viewport) viewport.scrollLeft = Math.min(viewport.scrollWidth * .22, viewport.scrollWidth - viewport.clientWidth);
   }, [ready]);
 
   if (!hasCities) return <div className="city-rose-garden city-train-empty">New horizons await.</div>;
@@ -137,17 +141,17 @@ export function CityTrain({ onOpen, suspended }: {
       <div className="city-film-grain" />
       <div className="vignette-mask" />
     </div>
-    <header className="city-garden-heading">
+    {ready && <header className="city-garden-heading">
       <p>WEAVER / THE PLACES I KEEP</p>
       <h3>A constellation of <em>horizons.</em></h3>
-    </header>
+    </header>}
     <section ref={displayRef} className="city-train-display" aria-label="City train"
       data-arrived={ready || undefined} data-suspended={suspended || undefined}>
       <div className="city-train-viewport" ref={viewportRef}>
         <div className="city-train-frame">
-          <img className="city-train-film city-train-platform" src={assetPath + '-platform.webp'} alt="" />
+          <img className="city-train-film city-train-platform" src={assetPath + '-still.webp'} alt="" />
           <video className="city-train-film city-train-arrival" ref={videoRef}
-            poster={assetPath + '-preview.webp'} muted playsInline preload="none" aria-hidden="true"
+            poster={'/images/life/train/rose-arrival-preview.webp'} muted playsInline preload="none" aria-hidden="true"
             onEnded={arrive} onError={arrive} />
           {ready && cities.filter(city => Object.hasOwn(windows, city.slug)).map(city => {
             const [x0, y0, x1, y1] = windows[city.slug];

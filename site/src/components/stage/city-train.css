@@ -9,27 +9,26 @@
 
 .city-train-display {
   position: absolute;
-  inset: 22% 0 7%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  inset: 0;
 }
 
 .city-train-viewport {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  position: relative;
-  scrollbar-width: thin;
-  scrollbar-color: #a47587 #261921;
+  scrollbar-width: none;
 }
 
-.city-train-display[data-arrived] .city-train-viewport { overflow-x: auto; }
+.city-train-display[data-arrived] .city-train-viewport {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.city-train-viewport::-webkit-scrollbar { display: none; }
 
 .city-train-frame {
   position: relative;
-  width: max(890px, 100%);
-  max-width: max(890px, 125svh);
-  margin-inline: auto;
-  aspect-ratio: 16 / 9;
+  height: 100%;
+  width: max(100%, 177.778svh);
 }
 
 .city-train-film {
@@ -37,11 +36,8 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: fill;
   pointer-events: none;
-  mask-image: linear-gradient(transparent, #000 12% 90%, transparent),
-    linear-gradient(90deg, transparent, #000 6% 94%, transparent);
-  mask-composite: intersect;
 }
 
 .city-train-display[data-arrived] .city-train-arrival { visibility: hidden; }
@@ -72,7 +68,11 @@
 }
 
 .city-train-skip, .city-train-hint {
-  align-self: center;
+  position: absolute;
+  inset: auto auto max(6svh, 52px) 50%;
+  translate: -50% 0;
+  z-index: 1;
+  white-space: nowrap;
   margin: 7px 0 0;
   color: #e9c0cb;
   font: 12px/1.4 Georgia, serif;
@@ -87,6 +87,8 @@
 }
 
 .city-train-stations {
+  position: absolute;
+  inset: auto 0 max(9svh, 76px);
   display: flex;
   justify-content: safe center;
   gap: 12px;

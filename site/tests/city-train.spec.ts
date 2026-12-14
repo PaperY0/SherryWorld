@@ -7,7 +7,7 @@ test('city train shows the rendered scene and opens each album', async ({ page }
   await page.goto('/stage');
   const train = page.getByRole('region', { name: 'City train' });
   await expect(train.getByRole('button')).toHaveText(cities);
-  await expect(train.locator('.city-train-platform')).toHaveAttribute('src', /rose-arrival-platform/);
+  await expect(train.locator('.city-train-platform')).toHaveAttribute('src', /rose-platform-still/);
   for (const city of cities) {
     await train.getByRole('button', { name: city, exact: true }).press('Enter');
     const album = page.getByRole('dialog', { name: new RegExp(city) });
@@ -32,6 +32,7 @@ test('phone users can reach the last station and open its album', async ({ page 
 });
 
 test('the Weaver doors reveal the train in the normal scroll experience', async ({ page }) => {
+  test.setTimeout(45000);
   await page.goto('/stage');
   const weaver = page.locator('.stage-weaver');
   await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
@@ -41,8 +42,13 @@ test('the Weaver doors reveal the train in the normal scroll experience', async 
   }));
   const car = page.getByRole('button', { name: 'Qingdao', exact: true });
   await expect.poll(() => weaver.getAttribute('data-door-progress').then(Number)).toBeGreaterThan(.43);
-  await expect(weaver.getByRole('region', { name: 'City train' })).toHaveAttribute('data-arrived', 'true', { timeout: 16000 });
   const film = weaver.locator('video');
+  await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.currentTime), { timeout: 15000 }).toBeGreaterThan(0);
+  await expect(car).toHaveCount(0);
+  const frame = await film.boundingBox();
+  expect(frame?.height).toBe(900);
+  expect(frame?.width).toBeGreaterThanOrEqual(1440);
+  await expect(weaver.getByRole('region', { name: 'City train' })).toHaveAttribute('data-arrived', 'true', { timeout: 16000 });
   expect(await film.evaluate((video: HTMLVideoElement) => video.ended)).toBe(true);
   await expect(car).toBeVisible();
   const bounds = (await car.boundingBox())!;
@@ -63,7 +69,7 @@ test('the wheel moves the parked train view horizontally', async ({ page }) => {
 });
 
 test('a failed video still opens the city windows', async ({ page }) => {
-  await page.route('**/rose-arrival.mp4', route => route.abort());
+  await page.route('**/rose-platform.mp4', route => route.abort());
   await page.goto('/stage');
   const weaver = page.locator('.stage-weaver');
   await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
