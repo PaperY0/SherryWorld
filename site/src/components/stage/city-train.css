@@ -1,47 +1,78 @@
-.city-train-empty {
-  display: grid;
-  place-items: center;
+.city-train-empty { display: grid; place-items: center; }
+
+.city-train-scene .city-garden-heading { z-index: 2; }
+
+.city-train-scene .constellation-stage-bg {
+  background: radial-gradient(ellipse at 57% 59%, #371b2b, #161019 60%, #09060c 92%);
 }
 
-.city-train-scene .city-garden-heading {
-  z-index: 2;
-}
+.city-train-scene .pink-nebula-sky { opacity: .52; }
 
 .city-train-display {
   position: absolute;
-  inset: 23% 0 13%;
+  inset: 23% 0 8%;
   display: grid;
-  justify-items: center;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  overflow: clip;
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(transparent, #000 12% 91%, transparent);
+}
+
+.city-train-frame {
+  position: relative;
+  width: min(115%, 216svh);
+  aspect-ratio: 16 / 9;
+  justify-self: end;
+  translate: 0 -9%;
+  transform: scale(calc(.84 + .16 * var(--approach, 0)));
+  transform-origin: 88% 53%;
 }
 
 .city-train-film {
-  display: block;
-  width: min(100%, calc(var(--film-height) * 16 / 9));
-  height: auto;
-  max-height: 100%;
-  align-self: center;
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
-  mix-blend-mode: screen;
-  mask-image: linear-gradient(transparent, #000 12% 91%, transparent),
-    linear-gradient(90deg, transparent, #000 9% 90%, transparent);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(transparent 12%, #000 34% 80%, transparent 99%),
+    linear-gradient(90deg, transparent, #000 10% 91%, #0008 100%);
   mask-composite: intersect;
 }
 
-.city-train-display { --film-height: 56svh; }
+.city-train-window {
+  position: absolute;
+  display: block;
+  border: 0;
+  background: transparent;
+  color: #fff1d5;
+  padding: 0;
+  z-index: 1;
+}
+
+.city-train-window span {
+  position: absolute;
+  right: 5%;
+  top: 0;
+  white-space: nowrap;
+  font: clamp(12px, 1.12vw, 23px)/1.15 StageLoadingScript, Georgia, cursive;
+}
+
+.city-train-window:hover,
+.city-train-window:focus-visible {
+  outline: 1px solid #ffe3ad;
+  outline-offset: 1px;
+  background: #f5c79524;
+}
 
 .city-train-stations {
-  position: relative;
-  display: flex;
+  position: absolute;
+  bottom: 1%;
   width: 100%;
+  display: flex;
   justify-content: safe center;
-  gap: clamp(12px, 3vw, 44px);
+  gap: 12px;
   overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #956b7f #1a1019;
-  padding: 5px 18px 10px;
 }
 
 .city-train-stations button {
@@ -49,23 +80,16 @@
   border: 0;
   background: transparent;
   color: #efc4b8;
-  padding: 4px 7px;
-  font: clamp(22px, 2.3vw, 36px)/1.2 StageLoadingScript, Georgia, cursive;
-}
-
-.city-train-stations button:hover {
-  color: #fff0d7;
-}
-
-.city-train-stations button:focus-visible {
-  outline: 1px solid #efbfd0;
-  outline-offset: 2px;
+  padding: 5px 9px;
+  font: 20px/1.2 StageLoadingScript, Georgia, cursive;
 }
 
 @media (max-width: 700px) {
-  .city-train-display {
-    inset: 27% 0 16%;
-    grid-template-rows: minmax(0, 1fr) auto;
-    height: min(53%, 420px);
-  }
+  .city-train-display { inset: 24% 0 9%; }
+  .city-train-frame { width: 117%; translate: 0 -3%; }
+  .city-train-window span { top: -30%; font-size: clamp(10px, 2.8vw, 15px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-train-frame { transform: none; }
 }

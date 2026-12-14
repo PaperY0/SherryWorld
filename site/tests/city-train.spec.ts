@@ -46,7 +46,7 @@ test('the Weaver doors reveal the train in the normal scroll experience', async 
   await expect(page.getByRole('dialog', { name: /Qingdao/ })).toBeVisible();
 });
 
-test('the rendered train plays and pauses while an album is open', async ({ page }) => {
+test('the train approaches and wheel input advances and reverses the rendered scene', async ({ page }) => {
   await page.goto('/stage');
   const weaver = page.locator('.stage-weaver');
   await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
@@ -56,8 +56,15 @@ test('the rendered train plays and pauses while an album is open', async ({ page
   }));
   const film = weaver.locator('video');
   await expect.poll(() => film.evaluate(video => (video as HTMLVideoElement).currentTime), { timeout: 15000 }).toBeGreaterThan(0);
-  await weaver.getByRole('button', { name: 'Qingdao', exact: true }).click();
-  await expect.poll(() => film.evaluate(video => (video as HTMLVideoElement).paused)).toBe(true);
-  await page.keyboard.press('Escape');
-  await expect.poll(() => film.evaluate(video => (video as HTMLVideoElement).paused)).toBe(false);
+  await expect.poll(() => film.evaluate(video => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(1.5);
+  const window = weaver.getByRole('button', { name: 'Beijing', exact: true });
+  const before = (await window.boundingBox())!.x;
+  await window.hover();
+  await page.mouse.wheel(0, 650);
+  await expect.poll(() => film.evaluate(video => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(3.7);
+  await expect.poll(async () => (await window.boundingBox())!.x).toBeGreaterThan(before + 25);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(() => film.evaluate(video => (video as HTMLVideoElement).currentTime)).toBeLessThan(3.3);
+  await window.click();
+  await expect(page.getByRole('dialog', { name: /Beijing/ })).toBeVisible();
 });
