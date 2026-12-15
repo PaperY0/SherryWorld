@@ -6,8 +6,8 @@ test('city train shows the rendered scene and opens each album', async ({ page }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/stage');
   const train = page.getByRole('region', { name: 'City train' });
-  await expect(train.getByRole('button')).toHaveText(cities);
-  await expect(train.locator('.city-train-platform')).toHaveAttribute('src', /rose-platform-still/);
+  await expect(train.locator('[data-window-city]')).toHaveCount(cities.length);
+  await expect(train.getByRole('navigation', { name: 'Browse carriages' })).toBeVisible();
   for (const city of cities) {
     await train.getByRole('button', { name: city, exact: true }).press('Enter');
     const album = page.getByRole('dialog', { name: new RegExp(city) });
@@ -24,7 +24,7 @@ test('phone users can reach the last station and open its album', async ({ page 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/stage');
   const train = page.getByRole('region', { name: 'City train' });
-  const beijing = train.getByRole('button', { name: 'Beijing' });
+  const beijing = train.getByRole('button', { name: 'Beijing', exact: true });
   await beijing.scrollIntoViewIfNeeded();
   await beijing.click();
   await expect(page.getByRole('dialog', { name: /Beijing/ })).toBeVisible();
@@ -51,8 +51,10 @@ test('the Weaver doors reveal the train in the normal scroll experience', async 
   await expect(weaver.getByRole('region', { name: 'City train' })).toHaveAttribute('data-arrived', 'true', { timeout: 16000 });
   expect(await film.evaluate((video: HTMLVideoElement) => video.ended)).toBe(true);
   await expect(car).toBeVisible();
-  const bounds = (await car.boundingBox())!;
-  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await weaver.getByRole('button', { name: 'Show Qingdao carriage' }).click();
+  await expect(weaver.getByRole('button', { name: 'Show Qingdao carriage' })).toHaveAttribute('aria-current', 'true');
+  await car.click();
+
   await expect(page.getByRole('dialog', { name: /Qingdao/ })).toBeVisible();
 });
 
@@ -66,6 +68,8 @@ test('the wheel moves the parked train view horizontally', async ({ page }) => {
   await viewport.hover();
   await page.mouse.wheel(0, 180);
   await expect.poll(() => viewport.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Show Beijing carriage' }).click();
+  await expect(page.getByRole('button', { name: 'Show Beijing carriage' })).toHaveAttribute('aria-current', 'true');
 });
 
 test('a failed video still opens the city windows', async ({ page }) => {

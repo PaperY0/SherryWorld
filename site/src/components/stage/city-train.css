@@ -1,105 +1,209 @@
 .city-train-empty { display: grid; place-items: center; }
 .city-train-scene .city-garden-heading { z-index: 2; }
-
 .city-train-scene .constellation-stage-bg {
-  background: radial-gradient(ellipse at 60% 48%, #35202e, #19101a 58%, #0c080e 90%);
+  background: radial-gradient(ellipse at 50% 54%, #432331, #21101b 53%, #0b070d 87%);
 }
+.city-train-scene .pink-nebula-sky { opacity: .42; }
 
-.city-train-scene .pink-nebula-sky { opacity: .5; }
-
-.city-train-display {
+.city-train-display, .city-train-frame {
   position: absolute;
   inset: 0;
 }
-
-.city-train-viewport {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  scrollbar-width: none;
-}
-
-.city-train-display[data-arrived] .city-train-viewport {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-}
-.city-train-viewport::-webkit-scrollbar { display: none; }
-
 .city-train-frame {
-  position: relative;
-  height: 100%;
-  width: max(100%, 177.778svh);
-}
-
-.city-train-film {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
+  transition: opacity 650ms ease, visibility 650ms;
   pointer-events: none;
 }
+.city-train-film {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.city-train-display[data-arrived] .city-train-frame { opacity: 0; visibility: hidden; }
+.city-train-viewport {
+  --car-width: min(590px, 59vw);
+  position: absolute;
+  inset: 23% 0 13%;
+  display: flex;
+  align-items: center;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  animation: city-train-reveal 700ms ease both;
+}
+.city-train-viewport[hidden] { display: none; }
+@keyframes city-train-reveal { from { opacity: 0; } to { opacity: 1; } }
 
-.city-train-display[data-arrived] .city-train-arrival { visibility: hidden; }
-.city-train-display:not([data-arrived]) .city-train-platform { visibility: hidden; }
+.city-train-track {
+  display: flex;
+  align-items: end;
+  gap: 30px;
+  flex: 0 0 auto;
+  width: max-content;
+  padding: 20px max(18px, (100vw - var(--car-width)) / 2) 30px;
+  background:
+    linear-gradient(180deg, #b38174, #553643) left bottom 21px / 100% 3px no-repeat,
+    linear-gradient(180deg, #c39584, #4d2b36) left bottom 13px / 100% 4px no-repeat,
+    repeating-linear-gradient(110deg, transparent 0 23px, #573741 23px 32px, transparent 32px 41px) left bottom 8px / 100% 20px no-repeat;
+}
+.city-train-carriage {
+  position: relative;
+  flex: 0 0 var(--car-width);
+  width: var(--car-width);
+  scroll-snap-align: center;
+}
+.city-train-carriage:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: -34px;
+  width: 38px;
+  bottom: 34px;
+  height: 8px;
+  background: linear-gradient(#c28f80, #69434b 44%, #27151d 62%, #98675c);
+  border: 1px solid #b983725c;
+}
+.city-train-roof {
+  position: relative;
+  height: clamp(24px, 4.3svh, 44px);
+  margin: 0 -5px -1px;
+  border-radius: 45% 45% 9px 9px / 100% 100% 6px 6px;
+  border: 1px solid #d8a996;
+  background: linear-gradient(#ad7787, #583342 26%, #351f2c 56%, #734a57 75%, #ebbaa1 89%, #4a2732 97%);
+}
+.city-train-roof::before {
+  content: '';
+  position: absolute;
+  inset: auto 8% 8px;
+  height: 3px;
+  background: radial-gradient(circle, #f1c8a3 1px, transparent 2px) left center / 13px 4px repeat-x;
+}
+.city-train-body {
+  position: relative;
+  padding: 11px 26px 16px;
+  border: 1px solid #bf8c78;
+  border-radius: 7px 7px 13px 13px;
+  background: linear-gradient(90deg,#432630,#92616a 2%,#321b27 7% 93%,#92616a 98%,#432630);
+  box-shadow: inset 0 -6px #180f18, inset 0 -8px #c08d75, 0 12px 25px #0c070bc0;
+}
+.city-train-body::before, .city-train-body::after {
+  content: '';
+  position: absolute;
+  top: 34%;
+  background: #f9d09e;
+  border: 1px solid #ffdcb1;
+  border-radius: 7px;
+  width: 5px;
+  height: 25px;
+  box-shadow: 0 0 13px #f3ac78;
+}
+.city-train-body::before { left: 10px; }
+.city-train-body::after { right: 10px; }
 
 .city-train-window {
-  position: absolute;
-  border: 0;
-  border-radius: 5%;
-  background: transparent;
-  color: #fff1dc;
-  padding: 0;
+  display: block;
+  position: relative;
+  width: 100%;
+  height: clamp(104px, 27svh, 265px);
+  border: 2px solid #e3b49a;
+  border-radius: 16px 16px 10px 10px;
+  color: #ffead6;
   cursor: pointer;
+  background:
+    linear-gradient(180deg, #2a132865, transparent 56%, #1f0b22b0),
+    url('/images/life/train/city-windows.webp') var(--landmark) 56% / 500% auto no-repeat, #513345;
+  box-shadow: 0 0 0 3px #140e16, 0 0 0 4px #a7716066, inset 0 0 22px #241123c0;
+  transition: box-shadow 200ms, border-color 200ms;
 }
-
-.city-train-window span {
+.city-train-carriage[data-current] .city-train-window,
+.city-train-window:hover, .city-train-window:focus-visible {
+  border-color: #ffe4bd;
+  box-shadow: 0 0 0 3px #2f1a28, 0 0 0 4px #dea68e, 0 0 22px #e5a27652, inset 0 0 18px #29112496;
+}
+.city-train-window:focus-visible { outline: 2px solid #fff1d6; outline-offset: 6px; }
+.city-train-city {
   position: absolute;
-  right: 5%;
   top: 9%;
-  white-space: nowrap;
-  font: clamp(18px, 1.65vw, 31px)/1.15 StageLoadingScript, Georgia, cursive;
+  right: 5%;
+  display: grid;
+  justify-items: end;
 }
-
-.city-train-window:hover,
-.city-train-window:focus-visible {
-  outline: 1px solid #ffe3ad;
-  background: #f5c79524;
-}
-
-.city-train-skip, .city-train-hint {
+.city-train-city em { font: clamp(25px, 3.2vw, 54px)/1 StageLoadingScript, Georgia, cursive; }
+.city-train-city small { font: 11px/1.7 Georgia, 'Songti SC', serif; letter-spacing: .23em; }
+.city-train-enter {
   position: absolute;
-  inset: auto auto max(6svh, 52px) 50%;
-  translate: -50% 0;
-  z-index: 1;
-  white-space: nowrap;
-  margin: 7px 0 0;
-  color: #e9c0cb;
-  font: 12px/1.4 Georgia, serif;
+  bottom: 11%;
+  right: 5%;
+  border-bottom: 1px solid #ddb39c;
+  padding-bottom: 4px;
+  text-transform: uppercase;
+  font: 10px/1 Georgia, serif;
+  letter-spacing: .18em;
 }
+.city-train-enter b { margin-left: 6px; font-weight: normal; }
 
-.city-train-skip {
-  border: 0;
-  border-bottom: 1px solid #b88096;
-  padding: 6px 4px;
-  background: transparent;
-  cursor: pointer;
+.city-train-undercarriage {
+  height: 34px;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 9%;
+  background: linear-gradient(#7d5554, #20131c) center top / 93% 10px no-repeat;
 }
-
-.city-train-stations {
+.city-train-undercarriage i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px double #c58e77;
+  background:
+    radial-gradient(circle, #d8a48a 0 13%, #6c404c 15% 20%, transparent 23%),
+    repeating-conic-gradient(from 12deg, #bc8977 0deg 8deg, #311b2b 11deg 45deg);
+  box-shadow: 0 2px 4px #120910;
+}
+.city-train-navigation, .city-train-stations {
   position: absolute;
-  inset: auto 0 max(9svh, 76px);
+  bottom: max(7svh, 55px);
+  inset-inline: 0;
   display: flex;
   justify-content: safe center;
-  gap: 12px;
-  overflow-x: auto;
+  gap: 9px;
 }
-
-.city-train-stations button {
-  flex: 0 0 auto;
+.city-train-navigation button {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 31px;
   border: 0;
+  padding: 0;
   background: transparent;
-  color: #efc4b8;
-  padding: 5px 9px;
-  font: 20px/1.2 StageLoadingScript, Georgia, cursive;
+  cursor: pointer;
+}
+.city-train-navigation button::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  rotate: 45deg;
+  border: 1px solid #d9a791;
+}
+.city-train-navigation button[aria-current]::before { background: #ffe0bd; box-shadow: 0 0 10px #ffcbad91; }
+.city-train-stations { bottom: max(11svh, 86px); overflow-x: auto; }
+.city-train-stations button, .city-train-skip {
+  color: #ffdfcc;
+  background: #21111ca8;
+  border: 1px solid #ba8c7b99;
+  border-radius: 3px;
+  padding: 7px 12px;
+  font: 12px Georgia, serif;
+  cursor: pointer;
+}
+.city-train-skip { position: absolute; bottom: max(7svh, 55px); right: 5%; }
+@media (max-width: 700px) {
+  .city-train-viewport { --car-width: 81vw; }
+  .city-train-track { gap: 22px; }
+  .city-train-body { padding-inline: 20px; }
+  .city-train-body::before { left: 7px; }
+  .city-train-body::after { right: 7px; }
+  .city-train-carriage:not(:last-child)::after { width: 28px; right: -24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-train-frame, .city-train-window { transition: none; }
+  .city-train-viewport { animation: none; }
 }

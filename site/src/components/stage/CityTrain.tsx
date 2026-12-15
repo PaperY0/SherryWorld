@@ -7,14 +7,17 @@ import './city-rose-garden.css';
 import './city-train.css';
 
 const assetPath = '/images/life/train/rose-platform';
-// Pixel bounds on the 960 × 540 reference of the decoded final frame.
-const windows: Record<string, [number, number, number, number]> = {
-  guangzhou: [242, 285, 372, 379],
-  shenzhen: [394, 291, 516, 379],
-  qingdao: [551, 295, 674, 383],
-  shanghai: [706, 296, 826, 380],
-  beijing: [853, 293, 928, 376],
-};
+const citiesOnTrack = {
+  guangzhou: [0, '广州'],
+  shenzhen: [1, '深圳'],
+  qingdao: [2, '青岛'],
+  shanghai: [3, '上海'],
+  beijing: [4, '北京'],
+} as const;
+
+function isTrainCity(slug: string): slug is keyof typeof citiesOnTrack {
+  return Object.hasOwn(citiesOnTrack, slug);
+}
 
 export function CityTrain({ onOpen, suspended }: {
   onOpen: (city: CityAlbumData) => void;
@@ -29,6 +32,34 @@ export function CityTrain({ onOpen, suspended }: {
   const readyRef = useRef(false);
   const suspendedRef = useRef(suspended);
   const hasCities = cities.length > 0;
+  const [activeCity, setActiveCity] = useState(0);
+
+  function showCarriage(index: number) {
+    const viewport = viewportRef.current;
+    const carriages = viewport?.querySelectorAll<HTMLElement>('.city-train-carriage');
+    const carriage = carriages?.[index];
+    if (!viewport || !carriage) return;
+    viewport.scrollTo({
+      left: carriage.offsetLeft - (viewport.clientWidth - carriage.offsetWidth) / 2,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
+
+  function updateActiveCarriage() {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const center = viewport.scrollLeft + viewport.clientWidth / 2;
+    let closest = Infinity;
+    let closestIndex = 0;
+    viewport.querySelectorAll<HTMLElement>('.city-train-carriage').forEach((carriage, index) => {
+      const distance = Math.abs(carriage.offsetLeft + carriage.offsetWidth / 2 - center);
+      if (distance < closest) {
+        closest = distance;
+        closestIndex = index;
+      }
+    });
+    setActiveCity(closestIndex);
+  }
 
   function arrive() {
     readyRef.current = true;
@@ -51,19 +82,6 @@ export function CityTrain({ onOpen, suspended }: {
     let visible = false;
     let hasStarted = false;
     let active = false;
-    let frame = 0;
-
-    const followArrival = () => {
-      if (!active || readyRef.current) return;
-      if (Number.isFinite(video.duration)) {
-        const max = viewport.scrollWidth - viewport.clientWidth;
-        const progress = Math.min(1, video.currentTime / (video.duration * .92));
-        const firstWindow = viewport.scrollWidth * .22;
-        viewport.scrollLeft = max + (Math.min(max, firstWindow) - max) * progress;
-      }
-      frame = requestAnimationFrame(followArrival);
-    };
-
     const sync = () => {
       if (readyRef.current) return;
       if (motion.matches) {
@@ -77,7 +95,7 @@ export function CityTrain({ onOpen, suspended }: {
       if (shouldPlay === active) return;
       active = shouldPlay;
       if (!active) {
-        cancelAnimationFrame(frame);
+
         video.pause();
         return;
       }
@@ -86,7 +104,7 @@ export function CityTrain({ onOpen, suspended }: {
         setStarted(true);
         video.src = assetPath + '.mp4';
       }
-      followArrival();
+
       void video.play().catch(error => {
         if (active && !(error instanceof DOMException && error.name === 'AbortError')) arrive();
       });
@@ -102,12 +120,17 @@ export function CityTrain({ onOpen, suspended }: {
     if (weaver) changes.observe(weaver, { attributeFilter: ['data-door-progress'] });
     changes.observe(display, { attributeFilter: ['data-suspended'] });
 
+    let lastWheel = -Infinity;
     const wheel = (event: WheelEvent) => {
       if (!readyRef.current || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientWidth : 1;
-      const previous = viewport.scrollLeft;
-      viewport.scrollLeft += event.deltaY * unit;
-      if (viewport.scrollLeft !== previous) event.preventDefault();
+      const carriages = Array.from(viewport.querySelectorAll<HTMLElement>('.city-train-carriage'));
+      const current = carriages.findIndex(carriage => carriage.hasAttribute('data-current'));
+      const next = current + Math.sign(event.deltaY);
+      if (next < 0 || next >= carriages.length) return;
+      event.preventDefault();
+      if (event.timeStamp - lastWheel < 430) return;
+      lastWheel = event.timeStamp;
+      showCarriage(next);
     };
     viewport.addEventListener('wheel', wheel, { passive: false });
     motion.addEventListener('change', sync);
@@ -115,7 +138,7 @@ export function CityTrain({ onOpen, suspended }: {
     sync();
 
     return () => {
-      cancelAnimationFrame(frame);
+
       observer.disconnect();
       changes.disconnect();
       viewport.removeEventListener('wheel', wheel);
@@ -128,9 +151,9 @@ export function CityTrain({ onOpen, suspended }: {
   useEffect(() => {
     if (!ready) return;
     videoRef.current?.pause();
-    const viewport = viewportRef.current;
-    if (viewport) viewport.scrollLeft = Math.min(viewport.scrollWidth * .22, viewport.scrollWidth - viewport.clientWidth);
   }, [ready]);
+
+  const stationCities = cities.filter(city => isTrainCity(city.slug));
 
   if (!hasCities) return <div className="city-rose-garden city-train-empty">New horizons await.</div>;
 
@@ -147,29 +170,41 @@ export function CityTrain({ onOpen, suspended }: {
     </header>}
     <section ref={displayRef} className="city-train-display" aria-label="City train"
       data-arrived={ready || undefined} data-suspended={suspended || undefined}>
-      <div className="city-train-viewport" ref={viewportRef}>
-        <div className="city-train-frame">
-          <img className="city-train-film city-train-platform" src={assetPath + '-still.webp'} alt="" />
-          <video className="city-train-film city-train-arrival" ref={videoRef}
-            poster={'/images/life/train/rose-arrival-preview.webp'} muted playsInline preload="none" aria-hidden="true"
-            onEnded={arrive} onError={arrive} />
-          {ready && cities.filter(city => Object.hasOwn(windows, city.slug)).map(city => {
-            const [x0, y0, x1, y1] = windows[city.slug];
-            const style: CSSProperties = {
-              left: x0 / 9.6 + '%', top: y0 / 5.4 + '%',
-              width: (x1 - x0) / 9.6 + '%', height: (y1 - y0) / 5.4 + '%',
-            };
-            return <button type="button" className="city-train-window" data-window-city={city.slug}
-              style={style} key={city.slug} onClick={() => onOpen(city)}>
-              <span>{city.title}</span>
-            </button>;
+      <div className="city-train-frame">
+        <video className="city-train-film city-train-arrival" ref={videoRef}
+          poster="/images/life/train/rose-arrival-preview.webp" muted playsInline preload="none"
+          aria-hidden="true" onEnded={arrive} onError={arrive} />
+      </div>
+      <div className="city-train-viewport" ref={viewportRef} onScroll={updateActiveCarriage} hidden={!ready}>
+        {ready && <div className="city-train-track">
+          {stationCities.map((city, index) => {
+            if (!isTrainCity(city.slug)) return null;
+            const [landmark, chineseName] = citiesOnTrack[city.slug];
+            return <div className="city-train-carriage" key={city.slug} data-current={index === activeCity || undefined}>
+              <div className="city-train-roof" aria-hidden="true" />
+              <div className="city-train-body">
+                <button type="button" className="city-train-window" data-window-city={city.slug}
+                  style={{ '--landmark': landmark * 25 + '%' } as CSSProperties}
+                  aria-label={city.title} onClick={() => onOpen(city)}>
+                  <span className="city-train-city"><em>{city.title}</em><small lang="zh-CN">{chineseName}</small></span>
+                  <span className="city-train-enter" aria-hidden="true">Enter <b>↗</b></span>
+                </button>
+              </div>
+              <div className="city-train-undercarriage" aria-hidden="true">
+                {Array.from({ length: 4 }, (_, wheel) => <i key={wheel} />)}
+              </div>
+            </div>;
           })}
-        </div>
+        </div>}
       </div>
       {ready ? <>
-        <p className="city-train-hint">Scroll to explore · Select a window</p>
-        {cities.some(city => !Object.hasOwn(windows, city.slug)) && <div className="city-train-stations">
-          {cities.filter(city => !Object.hasOwn(windows, city.slug)).map(city => (
+        <nav className="city-train-navigation" aria-label="Browse carriages">
+          {stationCities.map((city, index) => <button type="button" key={city.slug}
+            aria-label={`Show ${city.title} carriage`} aria-current={index === activeCity ? 'true' : undefined}
+            onClick={() => showCarriage(index)} />)}
+        </nav>
+        {cities.some(city => !isTrainCity(city.slug)) && <div className="city-train-stations">
+          {cities.filter(city => !isTrainCity(city.slug)).map(city => (
             <button type="button" key={city.slug} onClick={() => onOpen(city)}>{city.title}</button>
           ))}
         </div>}
