@@ -7,6 +7,7 @@ test('city train shows the rendered scene and opens each album', async ({ page }
   await page.goto('/stage');
   const train = page.getByRole('region', { name: 'City train' });
   await expect(train.locator('[data-window-city]')).toHaveCount(cities.length);
+  expect(await train.locator('[data-window-city]').evaluateAll(windows => windows.slice(0, 3).map(window => window.getAttribute('data-window-city')))).toEqual(['guangzhou', 'shanghai', 'beijing']);
   await expect(train.getByRole('navigation', { name: 'Browse carriages' })).toBeVisible();
   for (const city of cities) {
     await train.getByRole('button', { name: city, exact: true }).press('Enter');
