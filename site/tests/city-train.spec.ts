@@ -46,12 +46,14 @@ test('the Weaver doors reveal the train in the normal scroll experience', async 
   const film = weaver.locator('video');
   await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.currentTime), { timeout: 15000 }).toBeGreaterThan(0);
   await expect(car).toHaveCount(0);
+  expect(await film.evaluate((video: HTMLVideoElement) => [video.videoWidth, video.videoHeight])).toEqual([3840, 2160]);
   const frame = await film.boundingBox();
   expect(frame?.height).toBe(900);
   expect(frame?.width).toBeGreaterThanOrEqual(1440);
   await expect(weaver.getByRole('region', { name: 'City train' })).toHaveAttribute('data-arrived', 'true', { timeout: 16000 });
   expect(await film.evaluate((video: HTMLVideoElement) => video.ended)).toBe(true);
   await expect(car).toBeVisible();
+  await expect(weaver.locator('.city-train-gangway')).toHaveCount(4);
   await weaver.getByRole('button', { name: 'Show Qingdao carriage' }).click();
   await expect(weaver.getByRole('button', { name: 'Show Qingdao carriage' })).toHaveAttribute('aria-current', 'true');
   await car.click();
@@ -74,7 +76,7 @@ test('the wheel moves the parked train view horizontally', async ({ page }) => {
 });
 
 test('a failed video still opens the city windows', async ({ page }) => {
-  await page.route('**/rose-platform.mp4', route => route.abort());
+  await page.route('**/weaver-arrival-4k.mp4', route => route.abort());
   await page.goto('/stage');
   const weaver = page.locator('.stage-weaver');
   await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });

@@ -1,19 +1,27 @@
 .city-train-empty { display: grid; place-items: center; }
 .city-train-heading {
   position: absolute;
-  inset: 0 0 auto;
-  height: calc(100% - min(38.16vw, 69%));
+  inset: 10% 0 auto;
   z-index: 1;
   pointer-events: none;
-  background: url('/images/life/train/illustrated-sky.webp') center bottom / 100% 100% no-repeat;
+  text-align: center;
+  color: #eac0ad;
 }
-.city-train-heading > * {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
+.city-train-heading p {
+  font-size: clamp(9px, .9vw, 17px);
+  letter-spacing: .18em;
+  animation: weaver-drop 700ms 120ms both;
+}
+.city-train-heading h3 {
+  margin: .35em 0 0;
+  font-size: clamp(28px, 3.8vw, 82px);
+  font-weight: 300;
+  animation: weaver-drop 820ms 240ms both;
+}
+.city-train-heading em { color: #efbdc9; font: 1.38em/1 StageLoadingScript, Georgia, cursive; }
+@keyframes weaver-drop {
+  from { opacity: 0; transform: translateY(-24px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .city-train-scene .constellation-stage-bg {
   background: radial-gradient(ellipse at 50% 54%, #432331, #21101b 53%, #0b070d 87%);
@@ -37,8 +45,8 @@
 .city-train-viewport {
   --car-width: calc(100% / 3);
   position: absolute;
-  inset: auto 0 0;
-  height: min(38.16vw, 69%);
+  inset: auto 0 7%;
+  height: 65%;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
@@ -51,29 +59,149 @@
 .city-train-track {
   position: relative;
   display: flex;
+  align-items: end;
   width: 100%;
   height: 100%;
+  padding-bottom: 5svh;
+}
+.city-train-track::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: calc(5svh - 18px);
+  width: 166.667%;
+  height: 27px;
+  pointer-events: none;
+  background:
+    linear-gradient(#d09d8b, #674451 35%, #2a1b25) top / 100% 6px no-repeat,
+    linear-gradient(#c69786, #5b3a46 45%, #24151d) center / 100% 6px no-repeat,
+    repeating-linear-gradient(105deg, transparent 0 25px, #64434b 25px 37px, transparent 37px 46px);
+  box-shadow: 0 15px 35px #bb7c8430;
 }
 .city-train-carriage {
   position: relative;
   flex: 0 0 var(--car-width);
   scroll-snap-align: start;
-  background: url('/images/life/train/illustrated-carriages.webp') var(--art-position) center / 300% 100% no-repeat;
+  padding-inline: clamp(14px, 1.65vw, 38px);
+  animation: weaver-drop 850ms calc(230ms + var(--car-index) * 95ms) both;
+}
+.city-train-shell { position: relative; }
+.city-train-roof {
+  height: clamp(30px, 6.3svh, 100px);
+  margin: 0 -3%;
+  border: 2px solid #aa808b;
+  border-bottom: 4px double #e7b798;
+  border-radius: 18% 18% 7% 7% / 85% 85% 16% 16%;
+  background: linear-gradient(#ba9aa9 0%, #705267 21%, #423044 47%, #785a70 74%, #493348 95%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4%;
+}
+.city-train-roof i {
+  width: 11%;
+  height: 24%;
+  border: 1px solid #e8b88d;
+  border-radius: 3px;
+  background: linear-gradient(#bd855e, #ffe2a5 62%, #a16b55);
+  box-shadow: 0 0 8px #ffc68d48, 0 0 0 3px #3b2839;
+}
+.city-train-body {
+  position: relative;
+  padding: 4.5% 7% 6%;
+  background: linear-gradient(95deg, #362639, #805d71 4%, #4b354e 12%, #54384d 85%, #896373 96%, #352434);
+  border: 3px double #c6988d;
+  border-radius: 4px 4px 12px 12px;
+  box-shadow: inset 0 -7px #372632, 0 7px 18px #170b17c9;
+}
+.city-train-body::after {
+  content: '';
+  position: absolute;
+  inset: auto 3% 4px;
+  height: 3px;
+  background: radial-gradient(circle,#b9867c 1px,transparent 2px) left center / 16px 3px repeat-x;
 }
 .city-train-window {
-  position: absolute;
-  inset: 20% 14% 42% 15%;
-  border: 0;
-  border-radius: 7%;
-  color: #ffe9da;
-  background: transparent;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(104px, 24svh, 330px);
+  border: 5px double #e3b493;
+  border-radius: 9% 9% 6% 6% / 13% 13% 9% 9%;
+  background:
+    linear-gradient(180deg,#201528bd, #51325140 56%, #29172863),
+    linear-gradient(125deg,#ead0e829 0 15%,transparent 15% 83%,#ecbfd218 83%),
+    url('/images/life/train/city-windows.webp') var(--landmark) center / 500% 100% no-repeat;
+  box-shadow: 0 0 0 3px #3b293a, 0 0 0 4px #946271, inset 0 0 25px #26152c80;
+  color: #ffe6d6;
   cursor: pointer;
 }
-.city-train-carriage[data-artwork='2'] .city-train-window { inset-inline: 14% 15%; }
-.city-train-window[data-replacement] {
+.city-train-lamp {
+  position: absolute;
+  z-index: 1;
+  top: 26%;
+  width: clamp(6px, 1vw, 22px);
+  height: 22%;
+  border: 2px solid #ac785b;
+  border-radius: 28% 28% 48% 48%;
+  background: linear-gradient(90deg,#9e674e,#ffe8ab 33%,#fff0ba 60%,#a67054);
+  box-shadow: 0 0 15px #ffc28b8a;
+  pointer-events: none;
+}
+.city-train-lamp-left { left: 1.5%; }
+.city-train-lamp-right { right: 1.5%; }
+.city-train-bogie {
+  height: clamp(35px, 7svh, 86px);
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 15%;
+  background: linear-gradient(#7c576a,#2c1e2b) center 0 / 83% 53% no-repeat;
+}
+.city-train-bogie i {
+  height: 100%;
+  aspect-ratio: 1;
+  border: 5px double #c49890;
+  border-radius: 50%;
   background:
-    linear-gradient(180deg,#251c399c, transparent 56%, #2d193734),
-    url('/images/life/train/city-windows.webp') var(--landmark) center / 500% auto no-repeat, #523458;
+    radial-gradient(circle,#d2aca0 0 13%,#694856 15% 24%,transparent 25%),
+    repeating-conic-gradient(#a47b85 0deg 9deg,#291c2a 12deg 45deg);
+  box-shadow: 0 2px 0 2px #291926;
+}
+.city-train-gangway {
+  position: absolute;
+  left: -9%;
+  width: 18%;
+  bottom: calc(clamp(35px, 7svh, 86px) + 9%);
+  height: 56%;
+  display: flex;
+  border-radius: 22% 22% 12% 12%;
+  border: 2px solid #432e42;
+  background: #342333;
+  box-shadow: 0 8px 0 #211621;
+}
+.city-train-gangway i {
+  flex: 1;
+  border-radius: 45%;
+  background: linear-gradient(90deg,#291b2b,#8a6877 40%,#553c50 68%,#2b1d2c);
+  box-shadow: inset 0 5px 8px #cd9da75c, inset 0 -8px 8px #1d121c98;
+}
+.city-train-gangway::after {
+  content: '';
+  position: absolute;
+  inset: auto -9% -16%;
+  height: 9px;
+  border: 2px solid #352333;
+  border-radius: 8px;
+  background: linear-gradient(#ba8b82,#3a2938);
+}
+.city-train-gangway::before {
+  content: '';
+  position: absolute;
+  inset: auto 25% -29%;
+  height: 28%;
+  border: 3px solid #503442;
+  border-top: 0;
+  border-radius: 0 0 50% 50%;
 }
 .city-train-window:hover,
 .city-train-window:focus-visible {
@@ -134,45 +262,16 @@
   cursor: pointer;
 }
 .city-train-skip { position: absolute; bottom: max(5.5svh, 44px); right: 5%; }
+.city-train-city { animation: weaver-drop 640ms calc(620ms + var(--car-index) * 95ms) both; }
+.city-train-enter { animation: weaver-drop 620ms calc(770ms + var(--car-index) * 95ms) both; }
+.city-train-navigation, .city-train-stations { animation: weaver-drop 640ms 900ms both; }
 @media (max-width: 700px) {
-  .city-train-viewport { --car-width: 87%; height: min(100vw, 67%); bottom: 8%; }
-  .city-train-heading {
-    height: 38%;
-    background-size: auto 68%;
-    background-position: center top;
-  }
+  .city-train-viewport { --car-width: 87%; height: 55%; bottom: 13%; }
+  .city-train-track::after { width: 435%; }
+  .city-train-heading { top: 14%; }
   .city-train-city em { font-size: clamp(22px, 7vw, 43px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .city-train-frame, .city-train-window { transition: none; }
-  .city-train-viewport { animation: none; }
-}
-
-.city-train-heading { animation: city-train-reveal 700ms ease both; }
-@media (max-width: 700px) {
-  .city-train-heading {
-    height: 45%;
-    display: grid;
-    align-content: start;
-    justify-items: center;
-    gap: 13px;
-    padding-top: 14svh;
-    background: radial-gradient(ellipse at 50% 90%, #442b44, transparent 80%);
-  }
-  .city-train-heading > * {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    margin: 0;
-    color: #eac4b8;
-    text-align: center;
-  }
-  .city-train-heading p { font-size: 9px; letter-spacing: .19em; }
-  .city-train-heading h3 { font-size: clamp(23px, 6vw, 39px); font-weight: 300; }
-  .city-train-heading em { font: 1.45em/1 StageLoadingScript, Georgia, cursive; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .city-train-heading { animation: none; }
+  .city-train-frame { transition: none; }
+  .city-train-heading *, .city-train-display * { animation: none; }
 }

@@ -6,7 +6,7 @@ import { useSiteContent } from './SiteContentProvider';
 import './city-rose-garden.css';
 import './city-train.css';
 
-const assetPath = '/images/life/train/rose-platform';
+const assetPath = '/images/life/train/weaver-arrival-4k';
 const referenceOrder = ['guangzhou', 'shanghai', 'beijing', 'shenzhen', 'qingdao'] as const;
 const citiesOnTrack = {
   guangzhou: [0, '广州'],
@@ -186,7 +186,7 @@ export function CityTrain({ onOpen, suspended }: {
       data-arrived={ready || undefined} data-suspended={suspended || undefined}>
       <div className="city-train-frame">
         <video className="city-train-film city-train-arrival" ref={videoRef}
-          poster="/images/life/train/rose-arrival-preview.webp" muted playsInline preload="none"
+          poster="/images/life/train/weaver-arrival-poster.webp" muted playsInline preload="none"
           aria-hidden="true" onEnded={arrive} onError={arrive} />
       </div>
       <div className="city-train-viewport" ref={viewportRef} onScroll={updateActiveCarriage}
@@ -195,19 +195,23 @@ export function CityTrain({ onOpen, suspended }: {
           {stationCities.map((city, index) => {
             if (!isTrainCity(city.slug)) return null;
             const [landmark, chineseName] = citiesOnTrack[city.slug];
-            const artIndex = referenceOrder.indexOf(city.slug);
-            const original = artIndex < 3;
-            const artwork = original ? artIndex : 1;
             return <div className="city-train-carriage" key={city.slug}
-              data-artwork={artwork} data-current={index === activeCity || undefined}
-              style={{ '--art-position': artwork * 50 + '%', '--landmark': landmark * 25 + '%' } as CSSProperties}>
-              <button type="button" className="city-train-window" data-window-city={city.slug}
-                data-replacement={!original || undefined} aria-label={city.title} onClick={() => onOpen(city)}>
-                {!original && <>
-                  <span className="city-train-city"><em>{city.title}</em><small lang="zh-CN">{chineseName}</small></span>
-                  <span className="city-train-enter" aria-hidden="true">ENTER ↗</span>
-                </>}
-              </button>
+              data-current={index === activeCity || undefined}
+              style={{ '--car-index': index, '--landmark': landmark * 25 + '%' } as CSSProperties}>
+              {index > 0 && <div className="city-train-gangway" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>}
+              <div className="city-train-shell">
+                <div className="city-train-roof" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+                <div className="city-train-body">
+                  <div className="city-train-lamp city-train-lamp-left" aria-hidden="true" />
+                  <button type="button" className="city-train-window" data-window-city={city.slug}
+                    aria-label={city.title} onClick={() => onOpen(city)}>
+                    <span className="city-train-city"><em>{city.title}</em><small lang="zh-CN">{chineseName}</small></span>
+                    <span className="city-train-enter" aria-hidden="true">ENTER ↗</span>
+                  </button>
+                  <div className="city-train-lamp city-train-lamp-right" aria-hidden="true" />
+                </div>
+                <div className="city-train-bogie" aria-hidden="true"><i /><i /></div>
+              </div>
             </div>;
           })}
         </div>}
