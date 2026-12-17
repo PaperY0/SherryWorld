@@ -47,10 +47,51 @@
       user-select: none;
       -webkit-font-smoothing: antialiased;
     }
-    html { background: #100c11; }
-    body { background: #100c11 url('./art/rose-nebula.webp') center 38% / cover no-repeat; }
+    html { background: #120d14; }
+    body { background: linear-gradient(180deg, #120d14 18%, #291a22 56%, #1d151d 78%, #120d14); }
+    .nebula-sky {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      mask-image: linear-gradient(180deg, #000 31%, #000e 48%, #0009 63%, #0004 78%, transparent 96%);
+    }
+    .nebula-sky::before {
+      content: '';
+      position: absolute;
+      inset: -4%;
+      background: url('./art/rose-nebula.webp') center 38% / cover no-repeat;
+      animation: nebula-drift 58s ease-in-out infinite alternate paused;
+    }
+    .nebula-star {
+      position: absolute;
+      top: var(--y);
+      left: var(--x);
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: #f6d6c5;
+      box-shadow: 0 0 5px #f0ad9c90;
+      opacity: .24;
+      animation: nebula-twinkle var(--period) ease-in-out var(--phase) infinite paused;
+    }
+    .sky-running .nebula-sky::before,
+    .sky-running .nebula-star { animation-play-state: running; }
+    @keyframes nebula-drift {
+      from { transform: translate3d(-1%, -.6%, 0) scale(1.02); }
+      to { transform: translate3d(1.2%, .7%, 0) scale(1.065); }
+    }
+    @keyframes nebula-twinkle {
+      0%, 100% { opacity: .18; }
+      45% { opacity: .55; }
+      75% { opacity: .26; }
+    }
     @media (orientation: portrait) {
-      body { background-position: 54% center; }
+      .nebula-sky::before { background-position: 54% center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .nebula-sky::before, .nebula-star { animation: none; }
     }
 
     /* Fullscreen WebGL Canvas */
@@ -415,6 +456,16 @@
 </head>
 <body>
   <!-- 3D WebGL Scene Container -->
+  <div class="nebula-sky" aria-hidden="true">
+    <span class="nebula-star" style="--x: 11%; --y: 31%; --period: 8s; --phase: -1s"></span>
+    <span class="nebula-star" style="--x: 24%; --y: 19%; --period: 11s; --phase: -4s"></span>
+    <span class="nebula-star" style="--x: 35%; --y: 42%; --period: 9s; --phase: -6s"></span>
+    <span class="nebula-star" style="--x: 48%; --y: 27%; --period: 13s; --phase: -2s"></span>
+    <span class="nebula-star" style="--x: 60%; --y: 48%; --period: 10s; --phase: -7s"></span>
+    <span class="nebula-star" style="--x: 67%; --y: 14%; --period: 12s; --phase: -5s"></span>
+    <span class="nebula-star" style="--x: 79%; --y: 35%; --period: 9s; --phase: -3s"></span>
+    <span class="nebula-star" style="--x: 91%; --y: 23%; --period: 14s; --phase: -9s"></span>
+  </div>
   <div id="canvas-container" role="region" tabindex="0" aria-label="Interactive 3D Celestial Train"></div>
   <div class="vignette-overlay"></div>
 
@@ -644,14 +695,14 @@
       studio.height = 128;
       const studioContext = studio.getContext('2d');
       const studioFill = studioContext.createLinearGradient(0, 0, 0, studio.height);
-      studioFill.addColorStop(0, '#865d79');
-      studioFill.addColorStop(.52, '#3d2339');
+      studioFill.addColorStop(0, '#895a65');
+      studioFill.addColorStop(.52, '#40262e');
       studioFill.addColorStop(1, '#150e17');
       studioContext.fillStyle = studioFill;
       studioContext.fillRect(0, 0, studio.width, studio.height);
-      studioContext.fillStyle = '#e6bdce';
+      studioContext.fillStyle = '#e5b8b3';
       studioContext.fillRect(30, 26, 78, 10);
-      studioContext.fillStyle = '#aa7b9b';
+      studioContext.fillStyle = '#a7747d';
       studioContext.fillRect(152, 38, 62, 15);
       const studioTexture = new THREE.CanvasTexture(studio);
       studioTexture.encoding = THREE.sRGBEncoding;
@@ -688,22 +739,22 @@
       // SHARED LUXURY PBR MATERIALS
       // ------------------------------------------------------------------------
       const matRoseLacquer = new THREE.MeshStandardMaterial({
-        color: pigment(0xac728b),
+        color: pigment(0xa66e74),
         metalness: 0.40,
         roughness: 0.38
       });
       const matObsidianMatte = new THREE.MeshStandardMaterial({
-        color: pigment(0x6d566b),
+        color: pigment(0x70535e),
         metalness: 0.45,
         roughness: 0.62
       });
       const matRoseGold = new THREE.MeshStandardMaterial({
-        color: pigment(0xe5bdce),
+        color: pigment(0xe5b5b6),
         metalness: 0.64,
         roughness: 0.24
       });
       const matChampagneBrass = new THREE.MeshStandardMaterial({
-        color: pigment(0xedcddd),
+        color: pigment(0xedc6c3),
         metalness: 0.70,
         roughness: 0.2
       });
@@ -1310,9 +1361,9 @@
       const bokehMat = new THREE.PointsMaterial({
         map: steamTex,
         color: 0xd8a092,
-        size: 0.85,
+        size: 0.45,
         transparent: true,
-        opacity: 0.20,
+        opacity: 0.09,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
@@ -1393,9 +1444,11 @@
       platformMap.width = platformMap.height = 128;
       const platformPaint = platformMap.getContext('2d');
       const platformFade = platformPaint.createRadialGradient(64, 64, 8, 64, 64, 64);
-      platformFade.addColorStop(0, '#241b27');
-      platformFade.addColorStop(.65, '#1c1521f2');
-      platformFade.addColorStop(1, '#1c152100');
+      platformFade.addColorStop(0, '#211722b8');
+      platformFade.addColorStop(.36, '#21172291');
+      platformFade.addColorStop(.65, '#21172254');
+      platformFade.addColorStop(.86, '#2117221c');
+      platformFade.addColorStop(1, '#21172200');
       platformPaint.fillStyle = platformFade;
       platformPaint.fillRect(0, 0, 128, 128);
       const platformTexture = new THREE.CanvasTexture(platformMap);
@@ -1828,6 +1881,7 @@
             albumWindowIndex = null;
           }
           if (event.data?.type !== 'weaver:train-visibility') return;
+          document.body.classList.toggle('sky-running', event.data.visible === true);
           if (event.data.visible && !animationFrame) {
             clock.getDelta();
             animate();
@@ -1838,6 +1892,7 @@
         });
         window.parent.postMessage({ type: 'weaver:train-ready' }, location.origin);
       } else {
+        document.body.classList.add('sky-running');
         animate();
       }
     })();
