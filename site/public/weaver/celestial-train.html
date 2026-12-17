@@ -686,8 +686,8 @@
       // ------------------------------------------------------------------------
       // SHARED LUXURY PBR MATERIALS
       // ------------------------------------------------------------------------
-      const matObsidianLacquer = new THREE.MeshStandardMaterial({
-        color: pigment(0xaf91a5),
+      const matRoseLacquer = new THREE.MeshStandardMaterial({
+        color: pigment(0xac728b),
         metalness: 0.40,
         roughness: 0.38
       });
@@ -871,7 +871,7 @@
       // Cylindrical lacquered boiler
       const boiler = new THREE.Mesh(
         new THREE.CylinderGeometry(1.18, 1.18, 6.9, 28),
-        matObsidianLacquer
+        matRoseLacquer
       );
       boiler.rotation.x = Math.PI / 2;
       boiler.position.set(0, 2.85, 1.25);
@@ -880,7 +880,7 @@
       // Smokebox front cap
       const smokeboxCap = new THREE.Mesh(
         new THREE.SphereGeometry(1.18, 32, 16, 0, Math.PI),
-        matObsidianLacquer
+        matRoseLacquer
       );
       smokeboxCap.scale.z = 0.42;
       smokeboxCap.position.set(0, 2.85, 4.70);
@@ -900,7 +900,7 @@
       // Flared chimney stack
       const chimneyBase = new THREE.Mesh(
         new THREE.CylinderGeometry(0.32, 0.42, 1.55, 20),
-        matObsidianLacquer
+        matRoseLacquer
       );
       chimneyBase.position.set(0, 4.55, 3.65);
       locomotive.add(chimneyBase);
@@ -930,7 +930,7 @@
       // Engineer Cab (rear of locomotive)
       const cabBody = new THREE.Mesh(
         new THREE.BoxGeometry(2.72, 2.85, 3.05),
-        matObsidianLacquer
+        matRoseLacquer
       );
       cabBody.position.set(0, 3.1, -3.55);
       locomotive.add(cabBody);
@@ -1157,7 +1157,7 @@
           depth: carLen - 0.18, bevelThickness: 0.09, bevelSize: 0.075, bevelSegments: 3, curveSegments: 10,
         });
         bodyGeometry.translate(0, 0, -(carLen - 0.18) / 2);
-        const body = new THREE.Mesh(bodyGeometry, matObsidianLacquer);
+        const body = new THREE.Mesh(bodyGeometry, matRoseLacquer);
         body.position.set(0, 2.95, 0);
         carGroup.add(body);
 
@@ -1168,7 +1168,7 @@
         const roofGeometry = new THREE.ExtrudeGeometry(roofProfile, {
           depth: carLen + 0.12, bevelEnabled: false, curveSegments: 16,
         });
-        const roof = new THREE.Mesh(roofGeometry, matObsidianLacquer);
+        const roof = new THREE.Mesh(roofGeometry, matRoseLacquer);
         roof.position.set(0, 4.45, -(carLen + 0.12) / 2);
         carGroup.add(roof);
 
