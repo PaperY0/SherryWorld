@@ -42,14 +42,15 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background:
-        radial-gradient(ellipse at 50% 55%, #43233166, #21101b45 53%, #0b070d 92%),
-        url('./art/horizon.webp') center 52% / cover no-repeat,
-        #100c11;
       color: var(--text-primary);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       user-select: none;
       -webkit-font-smoothing: antialiased;
+    }
+    html { background: #100c11; }
+    body { background: #100c11 url('./art/rose-nebula.webp') center 38% / cover no-repeat; }
+    @media (orientation: portrait) {
+      body { background-position: 54% center; }
     }
 
     /* Fullscreen WebGL Canvas */
@@ -80,8 +81,8 @@
       z-index: 2;
       pointer-events: none;
       background:
-        radial-gradient(ellipse at 50% 50%, transparent 48%, rgba(8, 5, 7, 0.62) 100%),
-        linear-gradient(180deg, rgba(8, 5, 7, 0.55) 0%, transparent 22%, transparent 76%, rgba(8, 5, 7, 0.72) 100%);
+        radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(8, 5, 7, 0.36) 100%),
+        linear-gradient(180deg, rgba(8, 5, 7, 0.24) 0%, transparent 24%, transparent 68%, rgba(8, 5, 7, 0.48) 100%);
       transition: opacity 0.8s ease;
     }
     body.chapter-open .vignette-overlay {
@@ -1295,45 +1296,8 @@
       });
 
       // ------------------------------------------------------------------------
-      // 9. LOW-CONTRAST STARLIGHT AND BOKEH
+      // 9. NEAR-FIELD BOKEH
       // ------------------------------------------------------------------------
-      const starCount = 420;
-      const starPos = new Float32Array(starCount * 3);
-      const starCol = new Float32Array(starCount * 3);
-      const palette = [
-        new THREE.Color(0xf2d5c4),
-        new THREE.Color(0xe8b4a8),
-        new THREE.Color(0xffdfba),
-        new THREE.Color(0xffffff)
-      ];
-
-      for (let i = 0; i < starCount; i++) {
-        const radius = 85 + Math.random() * 210;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        starPos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
-        starPos[i * 3 + 1] = Math.abs(radius * Math.cos(phi)) * 0.72 + 2;
-        starPos[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta) - 25;
-
-        const c = palette[Math.floor(Math.random() * palette.length)];
-        starCol[i * 3] = c.r;
-        starCol[i * 3 + 1] = c.g;
-        starCol[i * 3 + 2] = c.b;
-      }
-      const starGeo = new THREE.BufferGeometry();
-      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-      starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
-      const starMat = new THREE.PointsMaterial({
-        size: 0.48,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.44,
-        depthWrite: false
-      });
-      const starfield = new THREE.Points(starGeo, starMat);
-      scene.add(starfield);
-
-      // Near-field floating rose-gold bokeh stardust
       const bokehCount = 40;
       const bokehPos = new Float32Array(bokehCount * 3);
       for (let i = 0; i < bokehCount; i++) {
@@ -1847,8 +1811,7 @@
         }
         steamGeo.attributes.position.needsUpdate = true;
 
-        // Gentle starfield & bokeh drift
-        starfield.rotation.y = elapsed * 0.006;
+        // Near-field bokeh drift.
         bokehPoints.position.y = Math.sin(elapsed * 0.35) * 0.35;
         bokehPoints.rotation.y = elapsed * 0.012;
 
