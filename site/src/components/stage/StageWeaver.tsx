@@ -80,7 +80,7 @@ export function StageWeaver({ enabled }: { enabled: boolean }) {
     if (albumFromTrain.current) {
       albumFromTrain.current = false;
       requestAnimationFrame(() => {
-        celestialTrain.current?.contentWindow?.postMessage({ type: 'weaver:focus-album' }, '*');
+        celestialTrain.current?.contentWindow?.postMessage({ type: 'weaver:focus-window' }, '*');
       });
     }
   };

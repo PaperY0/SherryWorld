@@ -410,7 +410,6 @@
     .weaver-embed .chapter-modal-backdrop { padding-top: 100px; }
     .weaver-embed .chapter-card { max-height: 100%; }
     .weaver-embed .chapter-footer { flex-wrap: wrap; }
-    #open-album-btn[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -454,7 +453,6 @@
       </div>
 
       <p id="modal-reflection" class="chapter-reflection"></p>
-      <button id="open-album-btn" class="glass-pill-btn" type="button" hidden>View photo album</button>
 
       <div class="artifacts-heading">Curated Memory Artifacts</div>
       <div id="modal-artifacts" class="artifacts-grid"></div>
@@ -689,22 +687,22 @@
       // SHARED LUXURY PBR MATERIALS
       // ------------------------------------------------------------------------
       const matObsidianLacquer = new THREE.MeshStandardMaterial({
-        color: pigment(0x55374d),
-        metalness: 0.52,
-        roughness: 0.32
+        color: pigment(0xaf91a5),
+        metalness: 0.40,
+        roughness: 0.38
       });
       const matObsidianMatte = new THREE.MeshStandardMaterial({
-        color: pigment(0x32202e),
+        color: pigment(0x6d566b),
         metalness: 0.45,
         roughness: 0.62
       });
       const matRoseGold = new THREE.MeshStandardMaterial({
-        color: pigment(0xb08196),
+        color: pigment(0xe5bdce),
         metalness: 0.64,
         roughness: 0.24
       });
       const matChampagneBrass = new THREE.MeshStandardMaterial({
-        color: pigment(0xddb9b9),
+        color: pigment(0xedcddd),
         metalness: 0.70,
         roughness: 0.2
       });
@@ -730,15 +728,18 @@
       // ------------------------------------------------------------------------
       // 4. CURVED 3D CELESTIAL RAILWAY TRACK
       // ------------------------------------------------------------------------
+      // The arrival bend opens onto a straight platform long enough for all five carriages.
       const trackControlPoints = [
-        new THREE.Vector3(105, 0, -96),
-        new THREE.Vector3(70, 0, -54),
-        new THREE.Vector3(38, 0, -20),
-        new THREE.Vector3(14, 0, -3.5),
-        new THREE.Vector3(-8, 0, 1.0),
-        new THREE.Vector3(-34, 0, 2.0),
-        new THREE.Vector3(-68, 0, 5.5),
-        new THREE.Vector3(-118, 0, 18)
+        new THREE.Vector3(110, 0, -70),
+        new THREE.Vector3(92, 0, -24),
+        new THREE.Vector3(73, 0, -3),
+        new THREE.Vector3(63, 0, 0),
+        new THREE.Vector3(56, 0, 0),
+        new THREE.Vector3(49, 0, 0),
+        new THREE.Vector3(20, 0, 0),
+        new THREE.Vector3(-25, 0, 0),
+        new THREE.Vector3(-74, 0, 0),
+        new THREE.Vector3(-126, 0, 0)
       ];
       const trackCurve = new THREE.CatmullRomCurve3(trackControlPoints, false, 'catmullrom', 0.45);
       const trackLength = trackCurve.getLength();
@@ -1357,7 +1358,7 @@
       // ------------------------------------------------------------------------
       // 10. TRAIN PLACEMENT & KINEMATICS ALONG THE 3D SPLINE
       // ------------------------------------------------------------------------
-      const U_HERO = 0.535; // Hero docked viewing point on the gentle curve
+      const U_HERO = 0.535;
       const LOCO_TO_CAR1_DIST = 11.9;
       const CAR_SPACING = 11.55;
 
@@ -1419,11 +1420,8 @@
       let lastScrollTime = 0;
       let activeCityIndex = 0;
 
-      // Mouse parallax & raycasting
-      const mouseNDC = new THREE.Vector2(0, 0);
-      let parallaxX = 0;
-      let parallaxY = 0;
       let focusCityAfterClose = null;
+      let albumWindowIndex = null;
 
       // Camera target positions
       const heroPos = trackCurve.getPointAt(U_HERO);
@@ -1448,11 +1446,8 @@
       const arrivalCamStart = new THREE.Vector3(heroPos.x - 16, 11.5, heroPos.z + 24);
       const arrivalLookStart = new THREE.Vector3(heroPos.x + 28, 3.2, heroPos.z - 22);
 
-      const dockedCamBase = new THREE.Vector3(heroPos.x - 3.6, 5.7, heroPos.z + 21.5);
-      const dockedLookBase = new THREE.Vector3(heroPos.x + 0.3, 3.35, heroPos.z);
-
-      const chapterCamOffset = new THREE.Vector3(0.0, -0.35, -3.2);
-      let chapterBlend = 0;
+      const dockedCamBase = new THREE.Vector3(heroPos.x, 3.55, heroPos.z + 23);
+      const dockedLookBase = new THREE.Vector3(heroPos.x, dockedCamBase.y, heroPos.z);
 
       // UI Elements
       const skipBtn = document.getElementById('skip-arrival-btn');
@@ -1473,13 +1468,7 @@
       const modalPrevBtn = document.getElementById('modal-prev-btn');
       const modalNextBtn = document.getElementById('modal-next-btn');
       const embedded = document.documentElement.classList.contains('weaver-embed');
-      const albumButton = document.getElementById('open-album-btn');
       const albumSlugs = new Set((new URLSearchParams(location.search).get('albums') || '').split(','));
-      if (embedded) {
-        albumButton.addEventListener('click', () => {
-          window.parent.postMessage({ type: 'weaver:open-album', slug: CITIES[activeCityIndex].id }, location.origin);
-        });
-      }
 
       // Build Diamond Indicator Dots
       const diamondButtons = CITIES.map((city, idx) => {
@@ -1510,7 +1499,6 @@
 
       function populateChapterModal(idx) {
         const city = CITIES[idx];
-        albumButton.hidden = !embedded || !albumSlugs.has(city.id);
         modalCoords.textContent = `${city.indexLabel} — ${city.coords}`;
         modalEn.textContent = city.en;
         modalZh.textContent = city.zh;
@@ -1541,10 +1529,16 @@
         updateHudForCity(activeCityIndex);
       }
 
-      function openChapter(idx) {
+      function openCity(idx) {
         if (stage !== 'docked') return;
-        activeCityIndex = idx;
         targetProgress = idx;
+        const slug = CITIES[idx].id;
+        if (embedded && albumSlugs.has(slug)) {
+          albumWindowIndex = idx;
+          window.parent.postMessage({ type: 'weaver:open-album', slug }, location.origin);
+          return;
+        }
+        activeCityIndex = idx;
         stage = 'chapter_open';
         populateChapterModal(idx);
         document.body.classList.add('chapter-open');
@@ -1612,11 +1606,15 @@
       window.addEventListener(
         'wheel',
         (e) => {
-          if (stage !== 'docked') return;
-          if (embedded && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
+          if (stage !== 'docked' || e.ctrlKey) return;
+          const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+          const units = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+          const delta = (horizontal ? e.deltaX : e.deltaY) * units;
+          const nextProgress = THREE.MathUtils.clamp(targetProgress + delta * 0.0018, 0, CITIES.length - 1);
+          // Keep ordinary page scrolling available past the first and last carriages.
+          if (!horizontal && nextProgress === targetProgress) return;
           e.preventDefault();
-          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-          targetProgress = Math.max(0, Math.min(CITIES.length - 1, targetProgress + delta * 0.0018));
+          targetProgress = nextProgress;
           lastScrollTime = performance.now();
         },
         { passive: false }
@@ -1630,7 +1628,7 @@
         button.className = 'window-link';
         button.setAttribute('aria-label', `Open ${city.en}`);
         button.addEventListener('click', event => {
-          if (event.detail === 0 || dragMoved < 8) openChapter(index);
+          if (event.detail === 0 || dragMoved < 8) openCity(index);
         });
         container.appendChild(button);
         return button;
@@ -1694,8 +1692,6 @@
       });
 
       window.addEventListener('pointermove', event => {
-        mouseNDC.x = (event.clientX / window.innerWidth) * 2 - 1;
-        mouseNDC.y = -(event.clientY / window.innerHeight) * 2 + 1;
         if (dragPointer !== event.pointerId || stage !== 'docked') return;
         const dx = event.clientX - dragStartX;
         dragStartX = event.clientX;
@@ -1727,7 +1723,7 @@
             targetProgress = Math.max(0, Math.round(targetProgress) - 1);
             lastScrollTime = performance.now();
           } else if (e.key === 'Enter' && e.target === container) {
-            openChapter(activeCityIndex);
+            openCity(activeCityIndex);
           }
         }
       });
@@ -1764,6 +1760,7 @@
 
         const locoUDocked0 = U_HERO + LOCO_TO_CAR1_DIST / trackLength;
 
+        const dockedDistance = dockedCamBase.z + Math.max(0, 0.88 / camera.aspect - 1) * 13.5;
         if (stage === 'arriving') {
           let rawT = 0;
           if (skipAccelerating) {
@@ -1789,6 +1786,7 @@
 
           // Seamless camera arc from 3/4 wide establishing shot into hero docked framing
           camera.position.lerpVectors(arrivalCamStart, dockedCamBase, camEase);
+          camera.position.z += (dockedDistance - dockedCamBase.z) * camEase;
           tmpVec.lerpVectors(arrivalLookStart, dockedLookBase, camEase);
           camera.lookAt(tmpVec);
         } else {
@@ -1816,25 +1814,8 @@
             updateHudForCity(activeCityIndex);
           }
 
-          // Smooth chapter zoom blend
-          const targetBlend = stage === 'chapter_open' ? 1 : 0;
-          chapterBlend += (targetBlend - chapterBlend) * Math.min(1, dt * 4.5);
-
-          // Subtle mouse-move 3D camera parallax sway
-          parallaxX += (mouseNDC.x * 1.15 - parallaxX) * Math.min(1, dt * 3.5);
-          parallaxY += (mouseNDC.y * 0.55 - parallaxY) * Math.min(1, dt * 3.5);
-
-          camera.position.set(
-            dockedCamBase.x + parallaxX + chapterCamOffset.x * chapterBlend,
-            dockedCamBase.y + parallaxY + chapterCamOffset.y * chapterBlend,
-            dockedCamBase.z + Math.max(0, 0.88 / camera.aspect - 1) * 13.5 + chapterCamOffset.z * chapterBlend
-          );
-          camera.lookAt(
-            dockedLookBase.x + parallaxX * 0.25,
-            dockedLookBase.y + parallaxY * 0.15,
-            dockedLookBase.z
-          );
-
+          camera.position.set(dockedCamBase.x, dockedCamBase.y, dockedDistance);
+          camera.lookAt(dockedLookBase);
         }
 
         updateWindowButtons();
@@ -1879,7 +1860,10 @@
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) enterDockedStage();
         window.addEventListener('message', (event) => {
           if (event.source !== window.parent || event.origin !== location.origin) return;
-          if (event.data?.type === 'weaver:focus-album') albumButton.focus({ preventScroll: true });
+          if (event.data?.type === 'weaver:focus-window') {
+            focusCityAfterClose = albumWindowIndex;
+            albumWindowIndex = null;
+          }
           if (event.data?.type !== 'weaver:train-visibility') return;
           if (event.data.visible && !animationFrame) {
             clock.getDelta();

@@ -35,8 +35,7 @@ test('Weaver opens a city book with filtered polaroid photographs',async({page})
   await expect.poll(() => host.getAttribute('data-door-progress').then(Number)).toBeGreaterThan(.43);
   const train=host.frameLocator('iframe');
   await expect(train.locator('#city-hud')).toHaveClass(/visible/,{timeout:15000});
-  await train.getByRole('button',{name:'Open Guangzhou'}).click();
-  const trigger=train.getByRole('button',{name:'View photo album'});
+  const trigger=train.getByRole('button',{name:'Open Guangzhou'});
   await trigger.click();
   const album=page.getByRole('dialog',{name:/Guangzhou/});
   await expect(album).toHaveAttribute('data-phase','open');
@@ -92,7 +91,6 @@ test('city photo album fits mobile reduced motion',async({page})=>{
   const train=page.locator('.stage-weaver').frameLocator('iframe');
   await page.locator('.weaver-scene').scrollIntoViewIfNeeded();
   await train.getByRole('button',{name:'Open Guangzhou'}).click();
-  await train.getByRole('button',{name:'View photo album'}).click();
   const album=page.getByRole('dialog',{name:/Guangzhou/});
   await expect(album).toBeVisible();
   await album.getByRole('button',{name:'FOOD',exact:true}).click();

@@ -29,13 +29,19 @@ test('the Weaver doors reveal the 3D train directly', async ({ page }) => {
   await expect(page.getByRole('button', { name: /explore the 3d celestial train/i })).toHaveCount(0);
   await expect(train.getByRole('button', { name: /skip arrival/i })).toBeVisible();
   await train.getByRole('button', { name: /skip arrival/i }).click();
-  await expect(train.getByRole('button', { name: 'Open Guangzhou' })).toBeVisible();
+  const guangzhou = train.getByRole('button', { name: 'Open Guangzhou' });
+  await expect(guangzhou).toBeVisible();
+  const topEdgeTilt = await guangzhou.evaluate(button => {
+    const corners = getComputedStyle(button).clipPath.match(/-?[\d.]+px/g)!.map(parseFloat);
+    return Math.abs(corners[1] - corners[3]);
+  });
+  expect(topEdgeTilt).toBeLessThan(1);
   await expect(train.getByRole('button', { name: /replay arrival|explore/i })).toHaveCount(0);
   await clickWindow(page, train, 'Shenzhen');
-  await expect(train.getByRole('dialog', { name: 'Shenzhen' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Shenzhen/ })).toBeVisible();
 });
 
-test('city chapters link to each photo album', async ({ page }) => {
+test('carriage windows open their photo albums directly', async ({ page }) => {
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/stage');
@@ -48,15 +54,13 @@ test('city chapters link to each photo album', async ({ page }) => {
     await station.click();
     await expect(station).toHaveAttribute('aria-current', 'true');
     await clickWindow(page, train, city);
-    const chapter = train.getByRole('dialog', { name: city });
-    await chapter.getByRole('button', { name: 'View photo album' }).click();
     const album = page.getByRole('dialog', { name: new RegExp(city) });
     await expect(album).toBeVisible();
     await album.getByRole('button', { name: 'SCENERY', exact: true }).click();
     await expect(album.locator('.city-polaroid')).toHaveCount(2);
     await page.keyboard.press('Escape');
     await expect(album).not.toBeVisible();
-    await chapter.getByRole('button', { name: /return to train/i }).click();
+    await expect(train.getByRole('button', { name: 'Open ' + city })).toBeFocused();
   }
 });
 
@@ -71,11 +75,11 @@ test('phone users can reach the last station in reduced motion', async ({ page }
   await station.click();
   await expect(station).toHaveAttribute('aria-current', 'true');
   await clickWindow(page, train, 'Beijing');
-  await expect(train.getByRole('dialog', { name: 'Beijing' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Beijing/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('the inline train accepts horizontal gestures and leaves vertical scrolling to the page', async ({ page }) => {
+test('the mouse wheel moves through carriages and returns scrolling to the page at the end', async ({ page }) => {
   test.setTimeout(45000);
   await page.goto('/stage');
   const train = await revealTrain(page);
@@ -95,10 +99,16 @@ test('the inline train accepts horizontal gestures and leaves vertical scrolling
   await expect(activeStation).toHaveAccessibleName('Go to Shanghai');
 
   const before = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 600);
+  await expect(activeStation).toHaveAccessibleName('Go to Beijing');
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+
+  await page.mouse.wheel(0, -600);
+  await expect(activeStation).toHaveAccessibleName('Go to Shanghai');
+  await train.getByRole('button', { name: 'Next city carriage' }).click();
+  await expect(activeStation).toHaveAccessibleName('Go to Beijing');
+  await page.mouse.move(720, 500);
   await page.mouse.wheel(0, 260);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
-  await expect(activeStation).toHaveAccessibleName('Go to Shanghai');
-
-  await train.getByRole('button', { name: 'Next city carriage' }).click();
   await expect(activeStation).toHaveAccessibleName('Go to Beijing');
 });
