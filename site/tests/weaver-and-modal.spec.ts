@@ -27,12 +27,17 @@ test('skill dialog holds its final transparent frame and preserves document geom
 });
 
 test('Weaver opens a city book with filtered polaroid photographs',async({page})=>{
+  test.setTimeout(60000);
   await page.goto('/stage');
   const host=page.locator('.stage-weaver');
   await expect(host).toHaveAttribute('data-motion-ready','true',{timeout:12000});
-  await host.evaluate(el=>scrollTo({top:el.getBoundingClientRect().top+scrollY+(el.getBoundingClientRect().height-innerHeight)*.5,behavior:'instant'}));
-  const trigger=page.getByRole('button',{name:'Guangzhou',exact:true});
-  await trigger.press('Enter');
+  await host.evaluate(el=>scrollTo({top:el.getBoundingClientRect().top+scrollY+(el.getBoundingClientRect().height-innerHeight)*.45,behavior:'instant'}));
+  await expect.poll(() => host.getAttribute('data-door-progress').then(Number)).toBeGreaterThan(.43);
+  const train=host.frameLocator('iframe');
+  await expect(train.locator('#city-hud')).toHaveClass(/visible/,{timeout:15000});
+  await train.getByRole('button',{name:'Open Guangzhou'}).click();
+  const trigger=train.getByRole('button',{name:'View photo album'});
+  await trigger.click();
   const album=page.getByRole('dialog',{name:/Guangzhou/});
   await expect(album).toHaveAttribute('data-phase','open');
   await expect(album.locator('.city-album-wall')).toHaveAttribute('data-ready','true');
@@ -60,7 +65,7 @@ test('Weaver opens two clipped title doors from a narrow central slit and closes
   await expect(panels).toHaveCount(2);
   const seek=async(progress:number)=>{
     await host.evaluate((el,p)=>scrollTo({top:el.getBoundingClientRect().top+scrollY+(el.getBoundingClientRect().height-innerHeight)*p,behavior:'instant'}),progress);
-    await expect.poll(()=>host.evaluate(el=>Math.abs(Number(el.getAttribute('data-door-progress'))-Number(el.getAttribute('data-scroll-progress'))))).toBeLessThan(.015);
+    await expect.poll(()=>host.evaluate((el,p)=>Math.abs(Number(el.getAttribute('data-door-progress'))-p),progress)).toBeLessThan(.015);
   };
   const gap=async()=>{
     const left=await panels.nth(0).boundingBox(),right=await panels.nth(1).boundingBox();
@@ -84,8 +89,10 @@ test('Weaver opens two clipped title doors from a narrow central slit and closes
 test('city photo album fits mobile reduced motion',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/stage');
-  const trigger=page.getByRole('button',{name:'Guangzhou',exact:true});
-  await trigger.scrollIntoViewIfNeeded();await trigger.press('Enter');
+  const train=page.locator('.stage-weaver').frameLocator('iframe');
+  await page.locator('.weaver-scene').scrollIntoViewIfNeeded();
+  await train.getByRole('button',{name:'Open Guangzhou'}).click();
+  await train.getByRole('button',{name:'View photo album'}).click();
   const album=page.getByRole('dialog',{name:/Guangzhou/});
   await expect(album).toBeVisible();
   await album.getByRole('button',{name:'FOOD',exact:true}).click();

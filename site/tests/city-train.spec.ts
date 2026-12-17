@@ -1,88 +1,104 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type FrameLocator, type Page } from '@playwright/test';
 
 const cities = ['Guangzhou', 'Shenzhen', 'Qingdao', 'Shanghai', 'Beijing'];
 
-test('city train shows the rendered scene and opens each album', async ({ page }) => {
+async function clickWindow(page: Page, train: FrameLocator, city: string) {
+  const window = train.getByRole('button', { name: 'Open ' + city });
+  await expect(window).toBeVisible();
+  const box = (await window.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+async function revealTrain(page: Page) {
+  const weaver = page.locator('#stage-weaver');
+  await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
+  await weaver.evaluate(el => scrollTo({
+    top: el.getBoundingClientRect().top + scrollY + (el.getBoundingClientRect().height - innerHeight) * .45,
+    behavior: 'instant',
+  }));
+  await expect.poll(() => weaver.getAttribute('data-door-progress').then(Number)).toBeGreaterThan(.43);
+  return weaver.frameLocator('iframe');
+}
+
+test('the Weaver doors reveal the 3D train directly', async ({ page }) => {
+  await page.goto('/stage');
+  const train = await revealTrain(page);
+  await expect(train.locator('#canvas-container canvas')).toBeVisible();
+  await expect(train.getByRole('heading', { name: /a constellation of horizons/i })).toHaveCount(1);
+  await expect(page.locator('.weaver-scene > iframe')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /explore the 3d celestial train/i })).toHaveCount(0);
+  await expect(train.getByRole('button', { name: /skip arrival/i })).toBeVisible();
+  await train.getByRole('button', { name: /skip arrival/i }).click();
+  await expect(train.getByRole('button', { name: 'Open Guangzhou' })).toBeVisible();
+  await expect(train.getByRole('button', { name: /replay arrival|explore/i })).toHaveCount(0);
+  await clickWindow(page, train, 'Shenzhen');
+  await expect(train.getByRole('dialog', { name: 'Shenzhen' })).toBeVisible();
+});
+
+test('city chapters link to each photo album', async ({ page }) => {
+  test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/stage');
-  const train = page.getByRole('region', { name: 'City train' });
-  await expect(train.locator('[data-window-city]')).toHaveCount(cities.length);
-  expect(await train.locator('[data-window-city]').evaluateAll(windows => windows.slice(0, 3).map(window => window.getAttribute('data-window-city')))).toEqual(['guangzhou', 'shanghai', 'beijing']);
-  await expect(train.getByRole('navigation', { name: 'Browse carriages' })).toBeVisible();
+  const scene = page.locator('.weaver-scene');
+  await scene.scrollIntoViewIfNeeded();
+  const train = scene.frameLocator('iframe');
+
   for (const city of cities) {
-    await train.getByRole('button', { name: city, exact: true }).press('Enter');
+    const station = train.getByRole('button', { name: 'Go to ' + city });
+    await station.click();
+    await expect(station).toHaveAttribute('aria-current', 'true');
+    await clickWindow(page, train, city);
+    const chapter = train.getByRole('dialog', { name: city });
+    await chapter.getByRole('button', { name: 'View photo album' }).click();
     const album = page.getByRole('dialog', { name: new RegExp(city) });
     await expect(album).toBeVisible();
     await album.getByRole('button', { name: 'SCENERY', exact: true }).click();
     await expect(album.locator('.city-polaroid')).toHaveCount(2);
     await page.keyboard.press('Escape');
     await expect(album).not.toBeVisible();
+    await chapter.getByRole('button', { name: /return to train/i }).click();
   }
 });
 
-test('phone users can reach the last station and open its album', async ({ page }) => {
+test('phone users can reach the last station in reduced motion', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/stage');
-  const train = page.getByRole('region', { name: 'City train' });
-  const beijing = train.getByRole('button', { name: 'Beijing', exact: true });
-  await beijing.scrollIntoViewIfNeeded();
-  await beijing.click();
-  await expect(page.getByRole('dialog', { name: /Beijing/ })).toBeVisible();
+  const scene = page.locator('.weaver-scene');
+  await scene.scrollIntoViewIfNeeded();
+  const train = scene.frameLocator('iframe');
+  const station = train.getByRole('button', { name: 'Go to Beijing' });
+  await station.click();
+  await expect(station).toHaveAttribute('aria-current', 'true');
+  await clickWindow(page, train, 'Beijing');
+  await expect(train.getByRole('dialog', { name: 'Beijing' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('the Weaver doors reveal the train in the normal scroll experience', async ({ page }) => {
+test('the inline train accepts horizontal gestures and leaves vertical scrolling to the page', async ({ page }) => {
   test.setTimeout(45000);
   await page.goto('/stage');
-  const weaver = page.locator('.stage-weaver');
-  await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
-  await weaver.evaluate(el => scrollTo({
-    top: el.getBoundingClientRect().top + scrollY + (el.getBoundingClientRect().height - innerHeight) * .45,
-    behavior: 'instant',
-  }));
-  const car = page.getByRole('button', { name: 'Qingdao', exact: true });
-  await expect.poll(() => weaver.getAttribute('data-door-progress').then(Number)).toBeGreaterThan(.43);
-  const film = weaver.locator('video');
-  await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.currentTime), { timeout: 15000 }).toBeGreaterThan(0);
-  await expect(car).toHaveCount(0);
-  expect(await film.evaluate((video: HTMLVideoElement) => [video.videoWidth, video.videoHeight])).toEqual([3840, 2160]);
-  const frame = await film.boundingBox();
-  expect(frame?.height).toBe(900);
-  expect(frame?.width).toBeGreaterThanOrEqual(1440);
-  await expect(weaver.getByRole('region', { name: 'City train' })).toHaveAttribute('data-arrived', 'true', { timeout: 16000 });
-  expect(await film.evaluate((video: HTMLVideoElement) => video.ended)).toBe(true);
-  await expect(car).toBeVisible();
-  await expect(weaver.locator('.city-train-gangway')).toHaveCount(4);
-  await weaver.getByRole('button', { name: 'Show Qingdao carriage' }).click();
-  await expect(weaver.getByRole('button', { name: 'Show Qingdao carriage' })).toHaveAttribute('aria-current', 'true');
-  await car.click();
+  const train = await revealTrain(page);
+  await train.getByRole('button', { name: /skip arrival/i }).click();
+  const canvas = train.getByRole('region', { name: 'Interactive 3D Celestial Train' });
+  const activeStation = train.locator('[aria-current=true]');
+  await expect(activeStation).toHaveAccessibleName('Go to Guangzhou');
+  await canvas.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(activeStation).toHaveAccessibleName('Go to Shenzhen');
+  await page.mouse.move(720, 500);
+  await page.mouse.wheel(550, 0);
+  await expect(activeStation).toHaveAccessibleName('Go to Qingdao');
+  await page.mouse.down();
+  await page.mouse.move(460, 500, { steps: 12 });
+  await page.mouse.up();
+  await expect(activeStation).toHaveAccessibleName('Go to Shanghai');
 
-  await expect(page.getByRole('dialog', { name: /Qingdao/ })).toBeVisible();
-});
+  const before = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 260);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
+  await expect(activeStation).toHaveAccessibleName('Go to Shanghai');
 
-
-test('the wheel moves the parked train view horizontally', async ({ page }) => {
-  await page.setViewportSize({ width: 600, height: 844 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/stage');
-  const viewport = page.locator('.city-train-viewport');
-  await viewport.scrollIntoViewIfNeeded();
-  await viewport.hover();
-  await page.mouse.wheel(0, 180);
-  await expect.poll(() => viewport.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
-  await page.getByRole('button', { name: 'Show Beijing carriage' }).click();
-  await expect(page.getByRole('button', { name: 'Show Beijing carriage' })).toHaveAttribute('aria-current', 'true');
-});
-
-test('a failed video still opens the city windows', async ({ page }) => {
-  await page.route('**/weaver-arrival-4k.mp4', route => route.abort());
-  await page.goto('/stage');
-  const weaver = page.locator('.stage-weaver');
-  await expect(weaver).toHaveAttribute('data-motion-ready', 'true', { timeout: 12000 });
-  await weaver.evaluate(el => scrollTo({
-    top: el.getBoundingClientRect().top + scrollY + (el.getBoundingClientRect().height - innerHeight) * .45,
-    behavior: 'instant',
-  }));
-  await expect(weaver.getByRole('button', { name: 'Shanghai', exact: true })).toBeVisible();
+  await train.getByRole('button', { name: 'Next city carriage' }).click();
+  await expect(activeStation).toHaveAccessibleName('Go to Beijing');
 });

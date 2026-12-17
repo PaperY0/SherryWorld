@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A Constellation of Horizons — Personal Space</title>
+  <script>
+    if (window.parent !== window && new URLSearchParams(location.search).get('embedded') === '1') {
+      document.documentElement.classList.add('weaver-embed');
+    }
+  </script>
+
+  <!-- Editorial Typography: Cormorant Garamond, Alex Brush, Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+
+  <style>
+    :root {
+      --obsidian-deep: #080507;
+      --obsidian-mid: #140B0F;
+      --obsidian-glass: rgba(16, 10, 13, 0.72);
+      --obsidian-glass-heavy: rgba(12, 7, 10, 0.88);
+      --rose-gold: #E7B4C2;
+      --rose-gold-dim: rgba(216, 160, 146, 0.32);
+      --rose-gold-faint: rgba(216, 160, 146, 0.14);
+      --champagne: #EDCDDD;
+      --blush-star: #E8B4A8;
+      --tungsten: #FFDFBA;
+      --text-primary: #F5E6DF;
+      --text-muted: rgba(242, 213, 196, 0.58);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 55%, #43233166, #21101b45 53%, #0b070d 92%),
+        url('./art/horizon.webp') center 52% / cover no-repeat,
+        #100c11;
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fullscreen WebGL Canvas */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+    }
+    #canvas-container.dragging {
+      cursor: grabbing;
+    }
+    #canvas-container.pointer-hover {
+      cursor: pointer;
+    }
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle editorial vignette & warm atmospheric sheen */
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 50%, transparent 48%, rgba(8, 5, 7, 0.62) 100%),
+        linear-gradient(180deg, rgba(8, 5, 7, 0.55) 0%, transparent 22%, transparent 76%, rgba(8, 5, 7, 0.72) 100%);
+      transition: opacity 0.8s ease;
+    }
+    body.chapter-open .vignette-overlay {
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(8, 5, 7, 0.35) 0%, rgba(8, 5, 7, 0.85) 100%);
+    }
+
+    /* UI Chrome Layer */
+    .glass-pill-btn {
+      background: rgba(20, 11, 15, 0.52);
+      border: 1px solid var(--rose-gold-dim);
+      color: var(--champagne);
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .glass-pill-btn:hover {
+      background: rgba(216, 160, 146, 0.16);
+      border-color: var(--rose-gold);
+      color: #FFF5EE;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(216, 160, 146, 0.16);
+    }
+    .glass-pill-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Skip Arrival Button (Stage 1) */
+    #skip-arrival-btn {
+      position: fixed;
+      right: clamp(20px, 4vw, 48px);
+      bottom: max(48px, 6svh);
+      z-index: 15;
+      pointer-events: auto;
+      opacity: 1;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    #skip-arrival-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+
+    .city-hud {
+      position: fixed;
+      z-index: 12;
+      inset: auto 0 max(82px, 11svh);
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .35s ease;
+    }
+    .city-hud.visible { opacity: 1; }
+    body.chapter-open .city-hud { opacity: 0; }
+    .diamond-indicators { display: flex; gap: 3px; pointer-events: auto; }
+    .window-link { position: absolute; background: transparent; border: 0; padding: 0; cursor: pointer; }
+    .window-link:focus-visible { background: #edcddd35; outline: none; }
+    #canvas-container.dragging .window-link { cursor: grabbing; }
+    .scene-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    .diamond-dot {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+    }
+    .diamond-dot span {
+      display: block;
+      width: 6px;
+      height: 6px;
+      border: 1px solid rgba(216, 160, 146, 0.45);
+      transform: rotate(45deg);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .diamond-dot:hover span {
+      border-color: var(--champagne);
+      transform: rotate(45deg) scale(1.25);
+    }
+    .diamond-dot.active span {
+      background: var(--champagne);
+      border-color: var(--champagne);
+      transform: rotate(45deg) scale(1.35);
+      box-shadow: 0 0 12px rgba(242, 213, 196, 0.75);
+    }
+
+    /* Left / Right Edge Chevrons */
+    .edge-chevron {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 12;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(16, 10, 13, 0.45);
+      border: 1px solid rgba(216, 160, 146, 0.24);
+      color: var(--champagne);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .edge-chevron.visible {
+      opacity: 0.85;
+      pointer-events: auto;
+    }
+    .edge-chevron.disabled {
+      opacity: 0.18;
+      pointer-events: none;
+    }
+    body.chapter-open .edge-chevron {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .edge-chevron:hover {
+      background: rgba(216, 160, 146, 0.18);
+      border-color: var(--rose-gold);
+      opacity: 1;
+      transform: translateY(-50%) scale(1.06);
+    }
+    #chevron-prev {
+      left: clamp(14px, 2.6vw, 34px);
+    }
+    #chevron-next {
+      right: clamp(14px, 2.6vw, 34px);
+    }
+
+    /* Stage 3: Editorial City Story Chapter Modal */
+    .chapter-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(16px, 3vw, 36px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .chapter-modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .chapter-card {
+      position: relative;
+      width: min(94vw, 820px);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(22, 13, 18, 0.92) 0%, rgba(10, 6, 9, 0.96) 100%);
+      border: 1px solid rgba(216, 160, 146, 0.28);
+      border-radius: 20px;
+      padding: clamp(24px, 4.5vw, 48px);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 223, 186, 0.05) inset;
+      transform: translateY(28px) scale(0.97);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(216, 160, 146, 0.3) transparent;
+    }
+    .chapter-modal-backdrop.open .chapter-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .chapter-top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(216, 160, 146, 0.14);
+    }
+    .chapter-coords {
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--rose-gold);
+    }
+    .chapter-close-btn {
+      background: rgba(216, 160, 146, 0.08);
+      border: 1px solid rgba(216, 160, 146, 0.32);
+      color: var(--champagne);
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .chapter-close-btn:hover {
+      background: rgba(216, 160, 146, 0.2);
+      border-color: var(--champagne);
+    }
+
+    .chapter-title-block {
+      margin-bottom: 22px;
+    }
+    .chapter-title-line {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .chapter-en {
+      font-family: 'Alex Brush', cursive;
+      font-size: clamp(44px, 6vw, 68px);
+      font-weight: 400;
+      line-height: 1;
+      color: var(--champagne);
+    }
+    .chapter-zh {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(20px, 2.6vw, 28px);
+      font-weight: 300;
+      letter-spacing: 0.24em;
+      color: var(--rose-gold);
+    }
+    .chapter-poetic-sub {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(17px, 2vw, 22px);
+      font-weight: 300;
+      color: var(--blush-star);
+      margin-top: 6px;
+    }
+
+    .chapter-reflection {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(16px, 1.75vw, 19px);
+      font-weight: 300;
+      line-height: 1.78;
+      color: rgba(245, 230, 223, 0.88);
+      margin-bottom: 28px;
+    }
+
+    .artifacts-heading {
+      font-size: 10px;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: var(--rose-gold);
+      margin-bottom: 14px;
+    }
+
+    .artifacts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 680px) {
+      .artifacts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .artifact-card {
+      background: rgba(255, 223, 186, 0.03);
+      border: 1px solid rgba(216, 160, 146, 0.18);
+      border-radius: 14px;
+      padding: 16px 18px;
+      transition: border-color 0.3s ease, background 0.3s ease;
+    }
+    .artifact-card:hover {
+      border-color: rgba(216, 160, 146, 0.42);
+      background: rgba(216, 160, 146, 0.07);
+    }
+    .artifact-label {
+      font-size: 9px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--rose-gold);
+      margin-bottom: 6px;
+    }
+    .artifact-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--champagne);
+      margin-bottom: 5px;
+    }
+    .artifact-desc {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .chapter-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 18px;
+      border-top: 1px solid rgba(216, 160, 146, 0.14);
+      gap: 12px;
+    }
+
+    .weaver-embed #canvas-container { touch-action: pan-y pinch-zoom; }
+    .weaver-embed .chapter-modal-backdrop { padding-top: 100px; }
+    .weaver-embed .chapter-card { max-height: 100%; }
+    .weaver-embed .chapter-footer { flex-wrap: wrap; }
+    #open-album-btn[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Scene Container -->
+  <div id="canvas-container" role="region" tabindex="0" aria-label="Interactive 3D Celestial Train"></div>
+  <div class="vignette-overlay"></div>
+
+  <h1 class="scene-title">Weaver — A Constellation of Horizons</h1>
+  <button id="skip-arrival-btn" class="glass-pill-btn" type="button" aria-label="Skip arrival">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="m7 5 7 7-7 7m9-14v14" />
+    </svg>
+  </button>
+
+  <!-- Stage 2: Edge Chevrons -->
+  <button id="chevron-prev" class="edge-chevron" type="button" aria-label="Previous city carriage">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+  </button>
+  <button id="chevron-next" class="edge-chevron" type="button" aria-label="Next city carriage">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+  </button>
+
+  <nav id="city-hud" class="city-hud" aria-label="Select a carriage" inert>
+    <div id="diamond-indicators" class="diamond-indicators"></div>
+  </nav>
+
+  <!-- Stage 3: City Story Chapter Modal -->
+  <div id="chapter-modal" class="chapter-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-city-en" inert>
+    <article class="chapter-card">
+      <div class="chapter-top-meta">
+        <div id="modal-coords" class="chapter-coords">01 / 05 — 23.1291° N, 113.2644° E</div>
+        <button id="modal-close-btn" class="chapter-close-btn" type="button">Return to Train ✕</button>
+      </div>
+
+      <div class="chapter-title-block">
+        <div class="chapter-title-line">
+          <h2 id="modal-city-en" class="chapter-en">Guangzhou</h2>
+          <span id="modal-city-zh" class="chapter-zh">广州</span>
+        </div>
+        <div id="modal-subtitle" class="chapter-poetic-sub">Lanterns along the Pearl River</div>
+      </div>
+
+      <p id="modal-reflection" class="chapter-reflection"></p>
+      <button id="open-album-btn" class="glass-pill-btn" type="button" hidden>View photo album</button>
+
+      <div class="artifacts-heading">Curated Memory Artifacts</div>
+      <div id="modal-artifacts" class="artifacts-grid"></div>
+
+      <div class="chapter-footer">
+        <button id="modal-prev-btn" class="glass-pill-btn" type="button">← Previous City</button>
+        <button id="modal-next-btn" class="glass-pill-btn" type="button">Next City →</button>
+      </div>
+    </article>
+  </div>
+
+  <script src="./three-r128.min.js"></script>
+  <script>
+    /**
+     * ============================================================================
+     * A CONSTELLATION OF HORIZONS — CELESTIAL TRAIN CARRIAGES
+     * Single-file Three.js r128 Interactive 3D Editorial Experience
+     * ============================================================================
+     */
+
+    // --------------------------------------------------------------------------
+    // 1. CITY DATA & EDITORIAL CONTENT
+    // --------------------------------------------------------------------------
+    const CITIES = [
+      {
+        id: 'guangzhou',
+        indexLabel: '01 / 05',
+        en: 'Guangzhou',
+        zh: '广州',
+        coords: '23.1291° N, 113.2644° E',
+        poeticLine: 'Where warm river mist carries the scent of late-night tea and silk.',
+        subtitle: 'Lanterns along the Pearl River',
+        reflection:
+          'Guangzhou taught me the quiet luxury of unhurried warmth. Even beneath the slender, glowing silhouette of Canton Tower, the city breathes at the rhythm of banyan-shaded arcades and porcelain teacups clinking past midnight. It is a place where centuries of maritime memory dissolve effortlessly into golden river reflections.',
+        artifacts: [
+          { label: 'Sound', title: 'Midnight Tram & Rain', desc: 'Soft steel wheels humming past wet banyan leaves along the riverfront.' },
+          { label: 'Scent', title: 'Phoenix Oolong & Osmanthus', desc: 'Steaming amber tea drifting from a corner shop after a summer downpour.' },
+          { label: 'Moment', title: 'Rose-Gold Spire at Dusk', desc: 'Watching Xiao Man Yao catch the last blush of twilight over the Pearl River.' }
+        ]
+      },
+      {
+        id: 'shenzhen',
+        indexLabel: '02 / 05',
+        en: 'Shenzhen',
+        zh: '深圳',
+        coords: '22.5431° N, 114.0579° E',
+        poeticLine: 'A coastal constellation of glass spires dreaming into the South China Sea.',
+        subtitle: 'Architecture of Tomorrow',
+        reflection:
+          'In Shenzhen, the horizon feels perpetually unfinished—in the most exhilarating way. Standing by Shenzhen Bay as the bridge lights arc across the dark water, you sense a city composed entirely of momentum, salt air, and quiet ambition. Every glowing tower feels like a coordinate plotted on a living star chart.',
+        artifacts: [
+          { label: 'Sound', title: 'Bay Breeze & Distant Tide', desc: 'Wind weaving through palm fronds along the coastal promenade at 11 PM.' },
+          { label: 'Scent', title: 'Salt Air & Espresso', desc: 'Ocean humidity mingling with freshly ground beans in a glass studio.' },
+          { label: 'Moment', title: 'Bridge of Starlight', desc: 'The sweeping harp-like cables of Shenzhen Bay Bridge glowing over still water.' }
+        ]
+      },
+      {
+        id: 'qingdao',
+        indexLabel: '03 / 05',
+        en: 'Qingdao',
+        zh: '青岛',
+        coords: '36.0671° N, 120.3826° E',
+        poeticLine: 'Red-tiled eaves, crescent tides, and a pier reaching toward the quiet moon.',
+        subtitle: 'Salt, Timber & Crescent Tides',
+        reflection:
+          'Qingdao is my sanctuary of slow horizons. Walking down Zhanqiao Pier toward Huilan Pavilion as the sea turns to liquid obsidian, the noise of the world recedes to a gentle hush. Above the terraced red roofs and pine-covered hills, the crescent moon always seems to hang just a little closer.',
+        artifacts: [
+          { label: 'Sound', title: 'Tide Against Granite', desc: 'Rhythmic waves lapping beneath the stone arches of Zhanqiao Pier.' },
+          { label: 'Scent', title: 'Sea Pine & Cedar', desc: 'Cool coastal air carrying the resin of hillside pines after sunset.' },
+          { label: 'Moment', title: 'Huilan Pavilion at Low Tide', desc: 'Golden lantern light spilling from octagonal eaves onto wet coastal stone.' }
+        ]
+      },
+      {
+        id: 'shanghai',
+        indexLabel: '04 / 05',
+        en: 'Shanghai',
+        zh: '上海',
+        coords: '31.2304° N, 121.4737° E',
+        poeticLine: 'Art Deco shadows and luminous spires mirrored in the dark silk of the Huangpu.',
+        subtitle: 'Symphony in Champagne & Glass',
+        reflection:
+          'Shanghai is a masterwork of contrast—intimate plane-tree avenues on one bank, and the soaring, celestial geometry of Lujiazui on the other. When night settles over the Huangpu River, the Oriental Pearl and Shanghai Tower shimmer like spun gold, turning the entire skyline into a theater of light.',
+        artifacts: [
+          { label: 'Sound', title: 'Ferry Horn in Twilight', desc: 'A deep, resonant baritone echoing across the Huangpu as dusk falls.' },
+          { label: 'Scent', title: 'Plane Trees & Warm Chestnut', desc: 'Autumn evenings strolling beneath golden sycamore canopies.' },
+          { label: 'Moment', title: 'Shooting Star Over Lujiazui', desc: 'A fleeting silver streak above the spire of Shanghai Tower.' }
+        ]
+      },
+      {
+        id: 'beijing',
+        indexLabel: '05 / 05',
+        en: 'Beijing',
+        zh: '北京',
+        coords: '39.9042° N, 116.4074° E',
+        poeticLine: 'Triple-tiered eaves beneath an ancient sky where time moves like gilded clouds.',
+        subtitle: 'Echoes Beneath the Celestial Dome',
+        reflection:
+          'Beijing holds a stillness that only centuries can sculpt. Beneath the triple-tiered silhouette of the Temple of Heaven and the upturned eaves of the watchtowers, the night sky feels vast and ceremonial. It is the final carriage of this train—a place where memory settles into timelessness.',
+        artifacts: [
+          { label: 'Sound', title: 'Wind Through Cypress', desc: 'Dry autumn breeze rustling ancient temple courtyards at twilight.' },
+          { label: 'Scent', title: 'Sandalwood & Crisp Dusk', desc: 'Subtle incense and cool northern air lingering along crimson walls.' },
+          { label: 'Moment', title: 'Hall of Prayer Under Stars', desc: 'The iconic circular roof bathed in warm champagne moonlight.' }
+        ]
+      }
+    ];
+
+    const windowFont = new FontFace('Weaver Script', 'url(/effects/ruthie.woff2)');
+    const windowFontReady = windowFont.load().then(font => document.fonts.add(font)).catch(() => {});
+
+    function createCityWindowTexture(city) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 388;
+      const ctx = canvas.getContext('2d');
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.encoding = THREE.sRGBEncoding;
+      texture.anisotropy = 4;
+      const photo = new Image();
+      photo.crossOrigin = 'anonymous';
+
+      function paint() {
+        const { width, height } = canvas;
+        ctx.clearRect(0, 0, width, height);
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(0, 0, width, height, 30);
+        ctx.clip();
+        ctx.fillStyle = '#30202d';
+        ctx.fillRect(0, 0, width, height);
+        if (photo.naturalWidth) ctx.drawImage(photo, 0, 0, width, height);
+        const shade = ctx.createLinearGradient(width * .45, height * .7, width, 0);
+        shade.addColorStop(0, 'transparent');
+        shade.addColorStop(1, '#150b17a6');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = '#f8dce9';
+        ctx.font = '112px "Weaver Script", cursive';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.shadowColor = '#120912d9';
+        ctx.shadowBlur = 14;
+        ctx.fillText(city.en, width - 48, 8, width * .49);
+        ctx.restore();
+        texture.needsUpdate = true;
+      }
+
+      paint();
+      photo.addEventListener('load', paint, { once: true });
+      photo.src = `./art/${city.id}.webp`;
+      windowFontReady.then(paint);
+      return texture;
+    }
+
+    // --------------------------------------------------------------------------
+    // 3. MAIN 3D APPLICATION
+    // --------------------------------------------------------------------------
+    (function initExperience() {
+      const container = document.getElementById('canvas-container');
+
+      // Scene & Fog
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x21101b, 0.009);
+
+      // Camera
+      const camera = new THREE.PerspectiveCamera(
+        38,
+        window.innerWidth / window.innerHeight,
+        0.5,
+        420
+      );
+
+      // Renderer
+      const renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.94;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      const pigment = hex => new THREE.Color(hex).convertSRGBToLinear();
+      const studio = document.createElement('canvas');
+      studio.width = 256;
+      studio.height = 128;
+      const studioContext = studio.getContext('2d');
+      const studioFill = studioContext.createLinearGradient(0, 0, 0, studio.height);
+      studioFill.addColorStop(0, '#865d79');
+      studioFill.addColorStop(.52, '#3d2339');
+      studioFill.addColorStop(1, '#150e17');
+      studioContext.fillStyle = studioFill;
+      studioContext.fillRect(0, 0, studio.width, studio.height);
+      studioContext.fillStyle = '#e6bdce';
+      studioContext.fillRect(30, 26, 78, 10);
+      studioContext.fillStyle = '#aa7b9b';
+      studioContext.fillRect(152, 38, 62, 15);
+      const studioTexture = new THREE.CanvasTexture(studio);
+      studioTexture.encoding = THREE.sRGBEncoding;
+      studioTexture.mapping = THREE.EquirectangularReflectionMapping;
+      scene.environment = studioTexture;
+
+      // ------------------------------------------------------------------------
+      // STUDIO-GRADE 3-POINT LIGHTING
+      // ------------------------------------------------------------------------
+      const hemiLight = new THREE.HemisphereLight(0xc6a7bd, 0x39243a, 0.65);
+      scene.add(hemiLight);
+
+      // Soft warm champagne key light
+      const keyLight = new THREE.DirectionalLight(0xf3dce5, 1.25);
+      keyLight.position.set(18, 28, 32);
+      scene.add(keyLight);
+
+      // Rose-gold rim light highlighting metallic roofs and rails
+      const rimLight = new THREE.DirectionalLight(0xdeadc9, 1.35);
+      rimLight.position.set(-22, 18, -26);
+      scene.add(rimLight);
+
+      // Subtle warm fill from below-front
+      const fillLight = new THREE.DirectionalLight(0xcaa1bd, 0.34);
+      fillLight.position.set(0, 6, 24);
+      scene.add(fillLight);
+
+      // Soft reflection off the near edge of the platform.
+      const focusWindowLight = new THREE.PointLight(0xf2c8db, 0.75, 22, 1.6);
+      focusWindowLight.position.set(-4, 4.2, 6.5);
+      scene.add(focusWindowLight);
+
+      // ------------------------------------------------------------------------
+      // SHARED LUXURY PBR MATERIALS
+      // ------------------------------------------------------------------------
+      const matObsidianLacquer = new THREE.MeshStandardMaterial({
+        color: pigment(0x55374d),
+        metalness: 0.52,
+        roughness: 0.32
+      });
+      const matObsidianMatte = new THREE.MeshStandardMaterial({
+        color: pigment(0x32202e),
+        metalness: 0.45,
+        roughness: 0.62
+      });
+      const matRoseGold = new THREE.MeshStandardMaterial({
+        color: pigment(0xb08196),
+        metalness: 0.64,
+        roughness: 0.24
+      });
+      const matChampagneBrass = new THREE.MeshStandardMaterial({
+        color: pigment(0xddb9b9),
+        metalness: 0.70,
+        roughness: 0.2
+      });
+      const matDarkBronze = new THREE.MeshStandardMaterial({
+        color: pigment(0x553b48),
+        metalness: 0.75,
+        roughness: 0.42
+      });
+      const matWarmGlow = new THREE.MeshStandardMaterial({
+        color: 0xffdfba,
+        emissive: 0xffd29d,
+        emissiveIntensity: 1.6,
+        roughness: 0.2
+      });
+      const matGlassSheen = new THREE.MeshPhysicalMaterial({
+        color: 0xffece0,
+        metalness: 0.1,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.06
+      });
+
+      // ------------------------------------------------------------------------
+      // 4. CURVED 3D CELESTIAL RAILWAY TRACK
+      // ------------------------------------------------------------------------
+      const trackControlPoints = [
+        new THREE.Vector3(105, 0, -96),
+        new THREE.Vector3(70, 0, -54),
+        new THREE.Vector3(38, 0, -20),
+        new THREE.Vector3(14, 0, -3.5),
+        new THREE.Vector3(-8, 0, 1.0),
+        new THREE.Vector3(-34, 0, 2.0),
+        new THREE.Vector3(-68, 0, 5.5),
+        new THREE.Vector3(-118, 0, 18)
+      ];
+      const trackCurve = new THREE.CatmullRomCurve3(trackControlPoints, false, 'catmullrom', 0.45);
+      const trackLength = trackCurve.getLength();
+
+      // Build offset twin metallic rose-gold rails
+      const railGaugeHalf = 1.05;
+      const railSamples = 220;
+      const leftRailPts = [];
+      const rightRailPts = [];
+      const worldUp = new THREE.Vector3(0, 1, 0);
+
+      for (let i = 0; i <= railSamples; i++) {
+        const u = i / railSamples;
+        const p = trackCurve.getPointAt(u);
+        const t = trackCurve.getTangentAt(u).normalize();
+        const side = new THREE.Vector3().crossVectors(worldUp, t).normalize();
+        leftRailPts.push(p.clone().addScaledVector(side, railGaugeHalf).add(new THREE.Vector3(0, 0.24, 0)));
+        rightRailPts.push(p.clone().addScaledVector(side, -railGaugeHalf).add(new THREE.Vector3(0, 0.24, 0)));
+      }
+
+      const leftRailCurve = new THREE.CatmullRomCurve3(leftRailPts);
+      const rightRailCurve = new THREE.CatmullRomCurve3(rightRailPts);
+      const railGeoL = new THREE.TubeGeometry(leftRailCurve, 240, 0.085, 8, false);
+      const railGeoR = new THREE.TubeGeometry(rightRailCurve, 240, 0.085, 8, false);
+      scene.add(new THREE.Mesh(railGeoL, matRoseGold));
+      scene.add(new THREE.Mesh(railGeoR, matRoseGold));
+
+      // Hundreds of 3D beveled obsidian-bronze sleepers (InstancedMesh for 60fps)
+      const sleeperCount = 260;
+      const sleeperGeo = new THREE.BoxGeometry(3.0, 0.18, 0.38);
+      const sleeperInstanced = new THREE.InstancedMesh(sleeperGeo, matDarkBronze, sleeperCount);
+      const dummy = new THREE.Object3D();
+
+      for (let i = 0; i < sleeperCount; i++) {
+        const u = i / (sleeperCount - 1);
+        const p = trackCurve.getPointAt(u);
+        const t = trackCurve.getTangentAt(u).normalize();
+        dummy.position.set(p.x, p.y + 0.09, p.z);
+        dummy.lookAt(p.clone().add(t));
+        dummy.updateMatrix();
+        sleeperInstanced.setMatrixAt(i, dummy.matrix);
+      }
+      sleeperInstanced.instanceMatrix.needsUpdate = true;
+      scene.add(sleeperInstanced);
+
+      // Subtle glowing starlight dust drifting along the railbed
+      const railDustCount = 420;
+      const railDustPositions = new Float32Array(railDustCount * 3);
+      for (let i = 0; i < railDustCount; i++) {
+        const u = Math.random();
+        const p = trackCurve.getPointAt(u);
+        railDustPositions[i * 3] = p.x + (Math.random() - 0.5) * 4.2;
+        railDustPositions[i * 3 + 1] = 0.08 + Math.random() * 0.75;
+        railDustPositions[i * 3 + 2] = p.z + (Math.random() - 0.5) * 4.2;
+      }
+      const railDustGeo = new THREE.BufferGeometry();
+      railDustGeo.setAttribute('position', new THREE.BufferAttribute(railDustPositions, 3));
+      const railDustMat = new THREE.PointsMaterial({
+        color: 0xe8b4a8,
+        size: 0.22,
+        transparent: true,
+        opacity: 0.48,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const railDust = new THREE.Points(railDustGeo, railDustMat);
+      scene.add(railDust);
+
+      // ------------------------------------------------------------------------
+      // 5. HELPER: 3D SPOKED WHEEL BUILDER
+      // ------------------------------------------------------------------------
+      const allRotatingWheels = [];
+      const locoConnectingRods = [];
+
+      function createSpokedWheel(radius, thickness = 0.16) {
+        const wheelGroup = new THREE.Group();
+
+        // Outer rose-gold metallic rim
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, thickness * 0.46, 10, 24),
+          matRoseGold
+        );
+        rim.rotation.y = Math.PI / 2;
+        wheelGroup.add(rim);
+
+        // Inner dark hub
+        const hub = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 0.24, radius * 0.24, thickness * 1.15, 14),
+          matChampagneBrass
+        );
+        hub.rotation.z = Math.PI / 2;
+        wheelGroup.add(hub);
+
+        // 8 radial spokes
+        const spokeGeo = new THREE.CylinderGeometry(0.032, 0.032, radius * 1.85, 6);
+        for (let s = 0; s < 4; s++) {
+          const spoke = new THREE.Mesh(spokeGeo, matDarkBronze);
+          spoke.rotation.x = (s * Math.PI) / 4;
+          wheelGroup.add(spoke);
+        }
+
+        wheelGroup.userData.radius = radius;
+        allRotatingWheels.push(wheelGroup);
+        return wheelGroup;
+      }
+
+      // ------------------------------------------------------------------------
+      // 6. TRUE 3D VOLUMETRIC STEAM LOCOMOTIVE
+      // ------------------------------------------------------------------------
+      const locomotive = new THREE.Group();
+      scene.add(locomotive);
+
+      // Heavy chassis bed (local +Z = front, +X = camera-facing side)
+      const locoChassis = new THREE.Mesh(
+        new THREE.BoxGeometry(2.55, 0.55, 10.6),
+        matObsidianMatte
+      );
+      locoChassis.position.set(0, 1.35, 0);
+      locomotive.add(locoChassis);
+
+      // Rose-gold running board trim
+      const runningBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(2.74, 0.1, 10.7),
+        matRoseGold
+      );
+      runningBoard.position.set(0, 1.66, 0);
+      locomotive.add(runningBoard);
+
+      // Cylindrical lacquered boiler
+      const boiler = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.18, 1.18, 6.9, 28),
+        matObsidianLacquer
+      );
+      boiler.rotation.x = Math.PI / 2;
+      boiler.position.set(0, 2.85, 1.25);
+      locomotive.add(boiler);
+
+      // Smokebox front cap
+      const smokeboxCap = new THREE.Mesh(
+        new THREE.SphereGeometry(1.18, 32, 16, 0, Math.PI),
+        matObsidianLacquer
+      );
+      smokeboxCap.scale.z = 0.42;
+      smokeboxCap.position.set(0, 2.85, 4.70);
+      locomotive.add(smokeboxCap);
+
+      // Brushed rose-gold boiler bands
+      const bandZPositions = [-1.4, 2.94, 3.12, 4.66];
+      bandZPositions.forEach((bz) => {
+        const band = new THREE.Mesh(
+          new THREE.TorusGeometry(1.2, 0.045, 10, 32),
+          matRoseGold
+        );
+        band.position.set(0, 2.85, bz);
+        locomotive.add(band);
+      });
+
+      // Flared chimney stack
+      const chimneyBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.42, 1.55, 20),
+        matObsidianLacquer
+      );
+      chimneyBase.position.set(0, 4.55, 3.65);
+      locomotive.add(chimneyBase);
+
+      const chimneyFlare = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.56, 0.34, 0.48, 20),
+        matRoseGold
+      );
+      chimneyFlare.position.set(0, 5.42, 3.65);
+      locomotive.add(chimneyFlare);
+
+      // Brass steam dome & sand dome
+      const steamDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.54, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.65),
+        matChampagneBrass
+      );
+      steamDome.position.set(0, 3.92, 1.45);
+      locomotive.add(steamDome);
+
+      const sandDome = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.48, 0.68, 18),
+        matRoseGold
+      );
+      sandDome.position.set(0, 4.18, -0.35);
+      locomotive.add(sandDome);
+
+      // Engineer Cab (rear of locomotive)
+      const cabBody = new THREE.Mesh(
+        new THREE.BoxGeometry(2.72, 2.85, 3.05),
+        matObsidianLacquer
+      );
+      cabBody.position.set(0, 3.1, -3.55);
+      locomotive.add(cabBody);
+
+      // Curved cab roof
+      const cabRoof = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.75, 1.75, 3.38, 20, 1, false, -Math.PI * 0.32, Math.PI * 0.64),
+        matRoseGold
+      );
+      cabRoof.rotation.x = Math.PI / 2;
+      cabRoof.position.set(0, 3.52, -3.55);
+      locomotive.add(cabRoof);
+
+      // Tinted cab glazing with fine rose-metal surrounds.
+      const cabGlass = new THREE.MeshStandardMaterial({
+        color: pigment(0x785066), emissive: pigment(0x8e5c73), emissiveIntensity: 0.25,
+        roughness: 0.23, metalness: 0.17,
+      });
+      [-1, 1].forEach((side) => {
+        const frame = new THREE.Mesh(new THREE.ShapeGeometry(windowOutline(1.23, 1.23, 0.20)), matRoseGold);
+        frame.position.set(side * 1.37, 3.45, -3.45);
+        frame.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+        locomotive.add(frame);
+        const cabWin = new THREE.Mesh(
+          new THREE.ShapeGeometry(windowOutline(1.12, 1.12, 0.17)),
+          cabGlass
+        );
+        cabWin.position.set(side * 1.39, 3.45, -3.45);
+        cabWin.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+        locomotive.add(cabWin);
+      });
+
+      // Detailed 3D Cowcatcher (Pilot) with angled bars
+      const cowcatcher = new THREE.Group();
+      cowcatcher.position.set(0, 0.68, 5.55);
+      const pilotBarGeo = new THREE.CylinderGeometry(0.035, 0.045, 1.45, 6);
+      for (let i = -4; i <= 4; i++) {
+        const bar = new THREE.Mesh(pilotBarGeo, matRoseGold);
+        const angle = i * 0.16;
+        bar.position.set(i * 0.24, 0.1, 0.15 - Math.abs(i) * 0.11);
+        bar.rotation.x = 0.65;
+        bar.rotation.z = -angle * 0.35;
+        cowcatcher.add(bar);
+      }
+      locomotive.add(cowcatcher);
+
+      // 3D Brass Headlamp Housing + Soft Volumetric Light Cone Shader
+      const headlampHousing = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.42, 0.62, 20),
+        matChampagneBrass
+      );
+      headlampHousing.rotation.x = Math.PI / 2;
+      headlampHousing.position.set(0, 3.32, 5.05);
+      locomotive.add(headlampHousing);
+
+      const headlampLens = new THREE.Mesh(
+        new THREE.CircleGeometry(0.32, 20),
+        matWarmGlow
+      );
+      headlampLens.position.set(0, 3.32, 5.37);
+      locomotive.add(headlampLens);
+
+      // Custom feathered volumetric light cone (NO hard rings or bullseyes)
+      const coneLen = 15;
+      const coneGeo = new THREE.ConeGeometry(4.4, coneLen, 32, 1, true);
+      coneGeo.translate(0, -coneLen / 2, 0);
+      coneGeo.rotateX(-Math.PI / 2);
+
+      const volumetricConeMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uColor: { value: new THREE.Color(0xffdfba) }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            vUv = uv;
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mvPos.xyz;
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            // Soft longitudinal fade from lens (vUv.y = 1) to far tip (vUv.y = 0)
+            float lengthFade = pow(smoothstep(0.0, 1.0, vUv.y), 2.1);
+            // Soft fresnel edge feathering so cone edges dissolve smoothly
+            vec3 viewDir = normalize(vViewPos);
+            float edgeSoft = pow(abs(dot(normalize(vNormal), viewDir)), 1.75);
+            float alpha = lengthFade * edgeSoft * 0.16;
+            gl_FragColor = vec4(uColor, alpha);
+          }
+        `
+      });
+      const lightCone = new THREE.Mesh(coneGeo, volumetricConeMat);
+      lightCone.position.set(0, 3.32, 5.35);
+      locomotive.add(lightCone);
+
+      // Real Three.js SpotLight illuminating the rails ahead
+      const headSpot = new THREE.SpotLight(0xffdfba, 3.2, 48, Math.PI / 5.5, 0.72, 1.4);
+      headSpot.position.set(0, 3.32, 5.3);
+      headSpot.target.position.set(0, 0.4, 24);
+      locomotive.add(headSpot);
+      locomotive.add(headSpot.target);
+
+      // Driving wheels + animated connecting rods
+      const driveWheelZ = [-1.6, 0.55, 2.7];
+      [-1, 1].forEach((side) => {
+        driveWheelZ.forEach((wz) => {
+          const w = createSpokedWheel(0.95, 0.18);
+          w.position.set(side * 1.12, 1.05, wz);
+          locomotive.add(w);
+        });
+        // Leading pilot wheel
+        const leadW = createSpokedWheel(0.58, 0.14);
+        leadW.position.set(side * 1.12, 0.72, 4.45);
+        locomotive.add(leadW);
+
+        // Animated connecting rod
+        const rod = new THREE.Mesh(
+          new THREE.BoxGeometry(0.09, 0.14, 4.5),
+          matChampagneBrass
+        );
+        rod.position.set(side * 1.26, 1.05, 0.55);
+        rod.userData = { baseY: 1.05, baseZ: 0.55, side };
+        locomotive.add(rod);
+        locoConnectingRods.push(rod);
+      });
+
+      // ------------------------------------------------------------------------
+      // 7. STEAM & STARDUST PARTICLE SYSTEM FROM CHIMNEY
+      // ------------------------------------------------------------------------
+      const steamCount = 95;
+      const steamParticles = [];
+      const steamPositions = new Float32Array(steamCount * 3);
+      const steamGeo = new THREE.BufferGeometry();
+      steamGeo.setAttribute('position', new THREE.BufferAttribute(steamPositions, 3));
+
+      // Soft radial sprite texture for billowing steam
+      const steamCanvas = document.createElement('canvas');
+      steamCanvas.width = 64;
+      steamCanvas.height = 64;
+      const sctx = steamCanvas.getContext('2d');
+      const sg = sctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      sg.addColorStop(0, 'rgba(242, 213, 196, 0.55)');
+      sg.addColorStop(0.45, 'rgba(216, 160, 146, 0.22)');
+      sg.addColorStop(1, 'rgba(20, 11, 15, 0)');
+      sctx.fillStyle = sg;
+      sctx.fillRect(0, 0, 64, 64);
+      const steamTex = new THREE.CanvasTexture(steamCanvas);
+
+      const steamMat = new THREE.PointsMaterial({
+        map: steamTex,
+        size: 2.6,
+        transparent: true,
+        opacity: 0.52,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const steamPoints = new THREE.Points(steamGeo, steamMat);
+      scene.add(steamPoints);
+
+      for (let i = 0; i < steamCount; i++) {
+        steamParticles.push({
+          pos: new THREE.Vector3(0, -999, 0),
+          vel: new THREE.Vector3(),
+          age: Math.random() * 3.0,
+          life: 2.4 + Math.random() * 1.6
+        });
+      }
+
+      // ------------------------------------------------------------------------
+      // 8. FIVE TRUE 3D VOLUMETRIC CITY CARRIAGES + ARTICULATED GANGWAYS
+      // ------------------------------------------------------------------------
+      const carriages = [];
+      const gangways = [];
+      const interactiveWindowMeshes = [];
+
+      function windowOutline(width, height, radius) {
+        const x = width / 2;
+        const y = height / 2;
+        const shape = new THREE.Shape();
+        shape.moveTo(-x + radius, -y);
+        shape.lineTo(x - radius, -y);
+        shape.quadraticCurveTo(x, -y, x, -y + radius);
+        shape.lineTo(x, y - radius);
+        shape.quadraticCurveTo(x, y, x - radius, y);
+        shape.lineTo(-x + radius, y);
+        shape.quadraticCurveTo(-x, y, -x, y - radius);
+        shape.lineTo(-x, -y + radius);
+        shape.quadraticCurveTo(-x, -y, -x + radius, -y);
+        return shape;
+      }
+
+      CITIES.forEach((city, idx) => {
+        const carGroup = new THREE.Group();
+        carGroup.userData.cityIndex = idx;
+        scene.add(carGroup);
+
+        const carLen = 10.4;
+        const carW = 2.85;
+        const carH = 3.15;
+
+        // Undercarriage chassis
+        const underframe = new THREE.Mesh(
+          new THREE.BoxGeometry(carW - 0.15, 0.45, carLen),
+          matObsidianMatte
+        );
+        underframe.position.set(0, 1.15, 0);
+        carGroup.add(underframe);
+
+        // Main 3D carriage body (obsidian lacquer)
+        const bodyGeometry = new THREE.ExtrudeGeometry(windowOutline(carW - 0.08, carH - 0.10, 0.22), {
+          depth: carLen - 0.18, bevelThickness: 0.09, bevelSize: 0.075, bevelSegments: 3, curveSegments: 10,
+        });
+        bodyGeometry.translate(0, 0, -(carLen - 0.18) / 2);
+        const body = new THREE.Mesh(bodyGeometry, matObsidianLacquer);
+        body.position.set(0, 2.95, 0);
+        carGroup.add(body);
+
+        const roofProfile = new THREE.Shape();
+        roofProfile.moveTo(-1.48, 0);
+        roofProfile.bezierCurveTo(-1.37, 0.65, 1.37, 0.65, 1.48, 0);
+        roofProfile.closePath();
+        const roofGeometry = new THREE.ExtrudeGeometry(roofProfile, {
+          depth: carLen + 0.12, bevelEnabled: false, curveSegments: 16,
+        });
+        const roof = new THREE.Mesh(roofGeometry, matObsidianLacquer);
+        roof.position.set(0, 4.45, -(carLen + 0.12) / 2);
+        carGroup.add(roof);
+
+        // Rose-gold lower & upper belt rails
+        [1.48, 1.63, 4.48].forEach((by) => {
+          const belt = new THREE.Mesh(
+            new THREE.BoxGeometry(carW + 0.08, 0.09, carLen + 0.05),
+            matRoseGold
+          );
+          belt.position.set(0, by, 0);
+          carGroup.add(belt);
+        });
+
+        // Rose-gold corner pilasters & warm vertical side sconces
+        [-1, 1].forEach((sx) => {
+          [-carLen / 2 + 0.35, carLen / 2 - 0.35].forEach((sz) => {
+            const pilaster = new THREE.Mesh(
+              new THREE.BoxGeometry(0.14, carH, 0.22),
+              matRoseGold
+            );
+            pilaster.position.set(sx * (carW / 2 + 0.02), 2.95, sz);
+            carGroup.add(pilaster);
+
+            const sconce = new THREE.Mesh(
+              new THREE.BoxGeometry(0.08, 0.65, 0.08),
+              matWarmGlow
+            );
+            sconce.position.set(sx * (carW / 2 + 0.09), 3.15, sz * 0.86);
+            carGroup.add(sconce);
+          });
+        });
+
+        // Deeply recessed panoramic window frame on the viewer-facing (+X) side
+        const winW = 7.55;
+        const winH = 2.85;
+        const frameOuter = new THREE.Mesh(
+          new THREE.ShapeGeometry(windowOutline(winW + 0.20, winH + 0.20, 0.34)),
+          matRoseGold
+        );
+        frameOuter.rotation.y = Math.PI / 2;
+        frameOuter.position.set(carW / 2 + 0.04, 3.05, 0);
+        carGroup.add(frameOuter);
+        const gasket = new THREE.Mesh(
+          new THREE.ShapeGeometry(windowOutline(winW + 0.07, winH + 0.07, 0.27)),
+          matObsidianMatte
+        );
+        gasket.rotation.y = Math.PI / 2;
+        gasket.position.set(carW / 2 + 0.06, 3.05, 0);
+        carGroup.add(gasket);
+
+        const panoramaMat = new THREE.MeshBasicMaterial({
+          map: createCityWindowTexture(city),
+          alphaTest: 0.5,
+          toneMapped: false
+        });
+
+        const panoramaMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(winW, winH),
+          panoramaMat
+        );
+        panoramaMesh.position.set(carW / 2 + 0.125, 3.05, 0);
+        panoramaMesh.rotation.y = Math.PI / 2;
+        carGroup.add(panoramaMesh);
+        interactiveWindowMeshes.push(panoramaMesh);
+
+        // Subtle glass sheen overlay
+        const glassPane = new THREE.Mesh(
+          new THREE.ShapeGeometry(windowOutline(winW, winH, 0.24)),
+          matGlassSheen
+        );
+        glassPane.position.set(carW / 2 + 0.145, 3.05, 0);
+        glassPane.rotation.y = Math.PI / 2;
+        carGroup.add(glassPane);
+
+        // Rear-side (-X) subtle warm window for full 360 volumetric completeness
+        const backWin = new THREE.Mesh(
+          new THREE.PlaneGeometry(winW * 0.9, winH * 0.85),
+          panoramaMat
+        );
+        backWin.position.set(-carW / 2 - 0.02, 3.05, 0);
+        backWin.rotation.y = -Math.PI / 2;
+        carGroup.add(backWin);
+
+        // Two undercarriage bogies with 4 rotating spoked wheels each (8 wheels per carriage)
+        [-3.45, 3.45].forEach((bz) => {
+          const bogieFrame = new THREE.Mesh(
+            new THREE.BoxGeometry(2.35, 0.32, 2.25),
+            matDarkBronze
+          );
+          bogieFrame.position.set(0, 0.75, bz);
+          carGroup.add(bogieFrame);
+
+          [-1, 1].forEach((side) => {
+            [-0.75, 0.75].forEach((wz) => {
+              const w = createSpokedWheel(0.56, 0.13);
+              w.position.set(side * 1.12, 0.68, bz + wz);
+              carGroup.add(w);
+            });
+          });
+        });
+
+        carGroup.userData.panoramaMat = panoramaMat;
+        carriages.push(carGroup);
+
+        // Articulated Accordion Gangway (bellows) connecting to unit ahead
+        const gangway = new THREE.Group();
+        for (let r = -2; r <= 2; r++) {
+          const rib = new THREE.Mesh(
+            new THREE.BoxGeometry(1.75, 2.55, 0.16),
+            r % 2 === 0 ? matObsidianMatte : matDarkBronze
+          );
+          rib.position.set(0, 2.7, r * 0.22);
+          gangway.add(rib);
+        }
+        const coupler = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.12, 0.12, 1.35, 10),
+          matRoseGold
+        );
+        coupler.rotation.x = Math.PI / 2;
+        coupler.position.set(0, 1.15, 0);
+        gangway.add(coupler);
+        scene.add(gangway);
+        gangways.push(gangway);
+      });
+
+      // ------------------------------------------------------------------------
+      // 9. LOW-CONTRAST STARLIGHT AND BOKEH
+      // ------------------------------------------------------------------------
+      const starCount = 420;
+      const starPos = new Float32Array(starCount * 3);
+      const starCol = new Float32Array(starCount * 3);
+      const palette = [
+        new THREE.Color(0xf2d5c4),
+        new THREE.Color(0xe8b4a8),
+        new THREE.Color(0xffdfba),
+        new THREE.Color(0xffffff)
+      ];
+
+      for (let i = 0; i < starCount; i++) {
+        const radius = 85 + Math.random() * 210;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        starPos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+        starPos[i * 3 + 1] = Math.abs(radius * Math.cos(phi)) * 0.72 + 2;
+        starPos[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta) - 25;
+
+        const c = palette[Math.floor(Math.random() * palette.length)];
+        starCol[i * 3] = c.r;
+        starCol[i * 3 + 1] = c.g;
+        starCol[i * 3 + 2] = c.b;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+      const starMat = new THREE.PointsMaterial({
+        size: 0.48,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.44,
+        depthWrite: false
+      });
+      const starfield = new THREE.Points(starGeo, starMat);
+      scene.add(starfield);
+
+      // Near-field floating rose-gold bokeh stardust
+      const bokehCount = 40;
+      const bokehPos = new Float32Array(bokehCount * 3);
+      for (let i = 0; i < bokehCount; i++) {
+        bokehPos[i * 3] = (Math.random() - 0.5) * 90;
+        bokehPos[i * 3 + 1] = 1 + Math.random() * 22;
+        bokehPos[i * 3 + 2] = (Math.random() - 0.5) * 55;
+      }
+      const bokehGeo = new THREE.BufferGeometry();
+      bokehGeo.setAttribute('position', new THREE.BufferAttribute(bokehPos, 3));
+      const bokehMat = new THREE.PointsMaterial({
+        map: steamTex,
+        color: 0xd8a092,
+        size: 0.85,
+        transparent: true,
+        opacity: 0.20,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const bokehPoints = new THREE.Points(bokehGeo, bokehMat);
+      scene.add(bokehPoints);
+
+      // ------------------------------------------------------------------------
+      // 10. TRAIN PLACEMENT & KINEMATICS ALONG THE 3D SPLINE
+      // ------------------------------------------------------------------------
+      const U_HERO = 0.535; // Hero docked viewing point on the gentle curve
+      const LOCO_TO_CAR1_DIST = 11.9;
+      const CAR_SPACING = 11.55;
+
+      function placeOnTrack(obj, uRaw) {
+        const u = Math.max(0.001, Math.min(0.999, uRaw));
+        const pos = trackCurve.getPointAt(u);
+        const tan = trackCurve.getTangentAt(u).normalize();
+        obj.position.copy(pos);
+        obj.lookAt(pos.clone().add(tan));
+      }
+
+      let prevLocoU = 0.14;
+      let wheelAngleAccum = 0;
+
+      function updateTrainAtLocoU(locoU) {
+        placeOnTrack(locomotive, locoU);
+
+        for (let i = 0; i < carriages.length; i++) {
+          const distBehindLoco = LOCO_TO_CAR1_DIST + i * CAR_SPACING;
+          const carU = locoU - distBehindLoco / trackLength;
+          placeOnTrack(carriages[i], carU);
+
+          // Place articulated gangway midpoint between this carriage and the unit ahead
+          const gangwayDist = distBehindLoco - (i === 0 ? LOCO_TO_CAR1_DIST * 0.5 : CAR_SPACING * 0.5);
+          placeOnTrack(gangways[i], locoU - gangwayDist / trackLength);
+        }
+
+        // Exact mathematical wheel rotation synced with linear velocity
+        const deltaDist = (locoU - prevLocoU) * trackLength;
+        prevLocoU = locoU;
+
+        if (Math.abs(deltaDist) > 0.00001) {
+          allRotatingWheels.forEach((w) => {
+            w.rotation.x += deltaDist / w.userData.radius;
+          });
+          wheelAngleAccum += deltaDist / 0.95;
+          locoConnectingRods.forEach((rod) => {
+            rod.position.y = rod.userData.baseY + Math.sin(wheelAngleAccum) * 0.24;
+            rod.position.z = rod.userData.baseZ + Math.cos(wheelAngleAccum) * 0.24;
+          });
+        }
+      }
+
+      // ------------------------------------------------------------------------
+      // 11. THREE-STAGE STATE MACHINE & INTERACTION PHYSICS
+      // ------------------------------------------------------------------------
+      let stage = 'arriving'; // 'arriving' | 'docked' | 'chapter_open'
+      let arrivalElapsed = 0;
+      const ARRIVAL_DURATION = 5.5;
+      let skipAccelerating = false;
+      let skipStartT = 0;
+      let skipAnimElapsed = 0;
+      const SKIP_DURATION = 0.8;
+
+      // Docked spring-damped inertia state
+      let targetProgress = 0; // 0 .. 4
+      let currentProgress = 0;
+      let progressVelocity = 0;
+      let lastScrollTime = 0;
+      let activeCityIndex = 0;
+
+      // Mouse parallax & raycasting
+      const mouseNDC = new THREE.Vector2(0, 0);
+      let parallaxX = 0;
+      let parallaxY = 0;
+      let focusCityAfterClose = null;
+
+      // Camera target positions
+      const heroPos = trackCurve.getPointAt(U_HERO);
+      const platformMap = document.createElement('canvas');
+      platformMap.width = platformMap.height = 128;
+      const platformPaint = platformMap.getContext('2d');
+      const platformFade = platformPaint.createRadialGradient(64, 64, 8, 64, 64, 64);
+      platformFade.addColorStop(0, '#241b27');
+      platformFade.addColorStop(.65, '#1c1521f2');
+      platformFade.addColorStop(1, '#1c152100');
+      platformPaint.fillStyle = platformFade;
+      platformPaint.fillRect(0, 0, 128, 128);
+      const platformTexture = new THREE.CanvasTexture(platformMap);
+      platformTexture.encoding = THREE.sRGBEncoding;
+      const platform = new THREE.Mesh(new THREE.PlaneGeometry(210, 92), new THREE.MeshBasicMaterial({
+        map: platformTexture, toneMapped: false, transparent: true, depthWrite: false,
+      }));
+      platform.rotation.x = -Math.PI / 2;
+      platform.position.set(heroPos.x - 16, -0.04, heroPos.z + 3);
+      scene.add(platform);
+
+      const arrivalCamStart = new THREE.Vector3(heroPos.x - 16, 11.5, heroPos.z + 24);
+      const arrivalLookStart = new THREE.Vector3(heroPos.x + 28, 3.2, heroPos.z - 22);
+
+      const dockedCamBase = new THREE.Vector3(heroPos.x - 3.6, 5.7, heroPos.z + 21.5);
+      const dockedLookBase = new THREE.Vector3(heroPos.x + 0.3, 3.35, heroPos.z);
+
+      const chapterCamOffset = new THREE.Vector3(0.0, -0.35, -3.2);
+      let chapterBlend = 0;
+
+      // UI Elements
+      const skipBtn = document.getElementById('skip-arrival-btn');
+      const cityHud = document.getElementById('city-hud');
+      const chevronPrev = document.getElementById('chevron-prev');
+      const chevronNext = document.getElementById('chevron-next');
+      const diamondContainer = document.getElementById('diamond-indicators');
+
+      // Chapter Modal Elements
+      const chapterModal = document.getElementById('chapter-modal');
+      const modalCoords = document.getElementById('modal-coords');
+      const modalEn = document.getElementById('modal-city-en');
+      const modalZh = document.getElementById('modal-city-zh');
+      const modalSubtitle = document.getElementById('modal-subtitle');
+      const modalReflection = document.getElementById('modal-reflection');
+      const modalArtifacts = document.getElementById('modal-artifacts');
+      const modalCloseBtn = document.getElementById('modal-close-btn');
+      const modalPrevBtn = document.getElementById('modal-prev-btn');
+      const modalNextBtn = document.getElementById('modal-next-btn');
+      const embedded = document.documentElement.classList.contains('weaver-embed');
+      const albumButton = document.getElementById('open-album-btn');
+      const albumSlugs = new Set((new URLSearchParams(location.search).get('albums') || '').split(','));
+      if (embedded) {
+        albumButton.addEventListener('click', () => {
+          window.parent.postMessage({ type: 'weaver:open-album', slug: CITIES[activeCityIndex].id }, location.origin);
+        });
+      }
+
+      // Build Diamond Indicator Dots
+      const diamondButtons = CITIES.map((city, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'diamond-dot' + (idx === 0 ? ' active' : '');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `Go to ${city.en}`);
+        btn.innerHTML = '<span></span>';
+        btn.addEventListener('click', () => {
+          if (stage === 'docked') {
+            targetProgress = idx;
+            lastScrollTime = performance.now();
+          }
+        });
+        diamondContainer.appendChild(btn);
+        return btn;
+      });
+
+      function updateHudForCity(idx) {
+        diamondButtons.forEach((button, i) => {
+          button.classList.toggle('active', i === idx);
+          if (i === idx) button.setAttribute('aria-current', 'true');
+          else button.removeAttribute('aria-current');
+        });
+        chevronPrev.classList.toggle('disabled', idx === 0);
+        chevronNext.classList.toggle('disabled', idx === CITIES.length - 1);
+      }
+
+      function populateChapterModal(idx) {
+        const city = CITIES[idx];
+        albumButton.hidden = !embedded || !albumSlugs.has(city.id);
+        modalCoords.textContent = `${city.indexLabel} — ${city.coords}`;
+        modalEn.textContent = city.en;
+        modalZh.textContent = city.zh;
+        modalSubtitle.textContent = city.subtitle;
+        modalReflection.textContent = city.reflection;
+
+        modalArtifacts.innerHTML = city.artifacts
+          .map(
+            (a) => `
+            <div class="artifact-card">
+              <div class="artifact-label">${a.label}</div>
+              <div class="artifact-title">${a.title}</div>
+              <div class="artifact-desc">${a.desc}</div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      function enterDockedStage() {
+        stage = 'docked';
+        skipBtn.classList.add('hidden');
+        skipBtn.inert = true;
+        cityHud.classList.add('visible');
+        cityHud.inert = false;
+        chevronPrev.classList.add('visible');
+        chevronNext.classList.add('visible');
+        updateHudForCity(activeCityIndex);
+      }
+
+      function openChapter(idx) {
+        if (stage !== 'docked') return;
+        activeCityIndex = idx;
+        targetProgress = idx;
+        stage = 'chapter_open';
+        populateChapterModal(idx);
+        document.body.classList.add('chapter-open');
+        chapterModal.classList.add('open');
+        cityHud.inert = true;
+        chapterModal.inert = false;
+        modalCloseBtn.focus();
+      }
+
+      function closeChapter() {
+        if (stage !== 'chapter_open') return;
+        stage = 'docked';
+        document.body.classList.remove('chapter-open');
+        chapterModal.classList.remove('open');
+        chapterModal.inert = true;
+        cityHud.inert = false;
+        focusCityAfterClose = activeCityIndex;
+        updateHudForCity(activeCityIndex);
+      }
+
+      // Button Listeners
+      skipBtn.addEventListener('click', () => {
+        if (stage === 'arriving' && !skipAccelerating) {
+          skipAccelerating = true;
+          skipStartT = Math.min(1, arrivalElapsed / ARRIVAL_DURATION);
+          skipAnimElapsed = 0;
+        }
+      });
+
+      modalCloseBtn.addEventListener('click', closeChapter);
+
+      chapterModal.addEventListener('click', (e) => {
+        if (e.target === chapterModal) closeChapter();
+      });
+
+      modalPrevBtn.addEventListener('click', () => {
+        const nextIdx = (activeCityIndex - 1 + CITIES.length) % CITIES.length;
+        activeCityIndex = nextIdx;
+        targetProgress = nextIdx;
+        populateChapterModal(nextIdx);
+      });
+
+      modalNextBtn.addEventListener('click', () => {
+        const nextIdx = (activeCityIndex + 1) % CITIES.length;
+        activeCityIndex = nextIdx;
+        targetProgress = nextIdx;
+        populateChapterModal(nextIdx);
+      });
+
+      chevronPrev.addEventListener('click', () => {
+        if (stage === 'docked') {
+          targetProgress = Math.max(0, Math.round(targetProgress) - 1);
+          lastScrollTime = performance.now();
+        }
+      });
+
+      chevronNext.addEventListener('click', () => {
+        if (stage === 'docked') {
+          targetProgress = Math.min(CITIES.length - 1, Math.round(targetProgress) + 1);
+          lastScrollTime = performance.now();
+        }
+      });
+
+      // Wheel / Trackpad Scrolling
+      window.addEventListener(
+        'wheel',
+        (e) => {
+          if (stage !== 'docked') return;
+          if (embedded && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
+          e.preventDefault();
+          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          targetProgress = Math.max(0, Math.min(CITIES.length - 1, targetProgress + delta * 0.0018));
+          lastScrollTime = performance.now();
+        },
+        { passive: false }
+      );
+
+      // Use the projected 3D window corners as the hit area for each native button.
+      const windowButtons = CITIES.map((city, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.hidden = true;
+        button.className = 'window-link';
+        button.setAttribute('aria-label', `Open ${city.en}`);
+        button.addEventListener('click', event => {
+          if (event.detail === 0 || dragMoved < 8) openChapter(index);
+        });
+        container.appendChild(button);
+        return button;
+      });
+      const windowFacing = new THREE.Vector3();
+      const pointToCamera = new THREE.Vector3();
+      const projectedCorners = Array.from({ length: 4 }, () => new THREE.Vector3());
+
+      function updateWindowButtons() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        camera.updateMatrixWorld();
+
+        interactiveWindowMeshes.forEach((windowMesh, index) => {
+          const button = windowButtons[index];
+          windowMesh.updateWorldMatrix(true, false);
+          windowFacing.set(0, 0, 1).transformDirection(windowMesh.matrixWorld);
+          pointToCamera.setFromMatrixPosition(windowMesh.matrixWorld).negate().add(camera.position);
+          if (stage !== 'docked' || windowFacing.dot(pointToCamera) <= 0) {
+            button.hidden = true;
+            return;
+          }
+
+          const halfWidth = windowMesh.geometry.parameters.width / 2;
+          const halfHeight = windowMesh.geometry.parameters.height / 2;
+          projectedCorners.forEach((point, i) => {
+            point.set(i === 0 || i === 3 ? -halfWidth : halfWidth, i < 2 ? halfHeight : -halfHeight, 0)
+              .applyMatrix4(windowMesh.matrixWorld).project(camera);
+            point.x = (point.x + 1) * width / 2;
+            point.y = (1 - point.y) * height / 2;
+          });
+          const left = Math.max(0, Math.min(...projectedCorners.map(point => point.x)));
+          const top = Math.max(0, Math.min(...projectedCorners.map(point => point.y)));
+          const right = Math.min(width, Math.max(...projectedCorners.map(point => point.x)));
+          const bottom = Math.min(height, Math.max(...projectedCorners.map(point => point.y)));
+          button.hidden = right - left < 16 || bottom - top < 16
+            || projectedCorners.some(point => point.z < -1 || point.z > 1);
+          if (button.hidden) return;
+
+          button.style.left = `${left}px`;
+          button.style.top = `${top}px`;
+          button.style.width = `${right - left}px`;
+          button.style.height = `${bottom - top}px`;
+          button.style.clipPath = `polygon(${projectedCorners.map(point => `${point.x - left}px ${point.y - top}px`).join(',')})`;
+        });
+
+        if (focusCityAfterClose !== null && !windowButtons[focusCityAfterClose].hidden) {
+          windowButtons[focusCityAfterClose].focus({ preventScroll: true });
+          focusCityAfterClose = null;
+        }
+      }
+
+      let dragPointer = null;
+      let dragStartX = 0;
+      let dragMoved = 0;
+      container.addEventListener('pointerdown', event => {
+        if (stage !== 'docked' || !event.isPrimary || event.button !== 0) return;
+        dragPointer = event.pointerId;
+        dragStartX = event.clientX;
+        dragMoved = 0;
+      });
+
+      window.addEventListener('pointermove', event => {
+        mouseNDC.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouseNDC.y = -(event.clientY / window.innerHeight) * 2 + 1;
+        if (dragPointer !== event.pointerId || stage !== 'docked') return;
+        const dx = event.clientX - dragStartX;
+        dragStartX = event.clientX;
+        dragMoved += Math.abs(dx);
+        if (dragMoved >= 8) {
+          container.classList.add('dragging');
+          targetProgress = Math.max(0, Math.min(CITIES.length - 1, targetProgress - dx * 0.0042));
+          lastScrollTime = performance.now();
+        }
+      });
+
+      function endDrag(event) {
+        if (dragPointer !== event.pointerId) return;
+        dragPointer = null;
+        container.classList.remove('dragging');
+      }
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+
+      // Keyboard Controls
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && stage === 'chapter_open') {
+          closeChapter();
+        } else if (stage === 'docked') {
+          if (e.key === 'ArrowRight') {
+            targetProgress = Math.min(CITIES.length - 1, Math.round(targetProgress) + 1);
+            lastScrollTime = performance.now();
+          } else if (e.key === 'ArrowLeft') {
+            targetProgress = Math.max(0, Math.round(targetProgress) - 1);
+            lastScrollTime = performance.now();
+          } else if (e.key === 'Enter' && e.target === container) {
+            openChapter(activeCityIndex);
+          }
+        }
+      });
+
+      // Responsive Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      });
+
+      // ------------------------------------------------------------------------
+      // 12. MAIN 60FPS ANIMATION LOOP
+      // ------------------------------------------------------------------------
+      const clock = new THREE.Clock();
+      const tmpVec = new THREE.Vector3();
+      const chimneyWorldPos = new THREE.Vector3();
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      let animationFrame = 0;
+      function animate() {
+        animationFrame = requestAnimationFrame(animate);
+        const frameTime = clock.getDelta();
+        const dt = Math.min(frameTime, 0.05);
+        const now = performance.now();
+        const elapsed = clock.elapsedTime;
+
+        const locoUDocked0 = U_HERO + LOCO_TO_CAR1_DIST / trackLength;
+
+        if (stage === 'arriving') {
+          let rawT = 0;
+          if (skipAccelerating) {
+            skipAnimElapsed += frameTime;
+            const st = Math.min(1, skipAnimElapsed / SKIP_DURATION);
+            rawT = skipStartT + (1 - skipStartT) * easeOutCubic(st);
+            if (st >= 1) {
+              enterDockedStage();
+            }
+          } else {
+            arrivalElapsed += frameTime;
+            rawT = Math.min(1, arrivalElapsed / ARRIVAL_DURATION);
+            if (rawT >= 1) {
+              enterDockedStage();
+            }
+          }
+
+          const trainEase = easeOutCubic(rawT);
+          const camEase = easeInOutCubic(rawT);
+
+          const locoU = THREE.MathUtils.lerp(0.14, locoUDocked0, trainEase);
+          updateTrainAtLocoU(locoU);
+
+          // Seamless camera arc from 3/4 wide establishing shot into hero docked framing
+          camera.position.lerpVectors(arrivalCamStart, dockedCamBase, camEase);
+          tmpVec.lerpVectors(arrivalLookStart, dockedLookBase, camEase);
+          camera.lookAt(tmpVec);
+        } else {
+          // Gentle magnetic snap to nearest carriage when scrolling settles
+          if (dragPointer === null && now - lastScrollTime > 280 && stage === 'docked') {
+            const nearest = Math.round(targetProgress);
+            targetProgress += (nearest - targetProgress) * Math.min(1, dt * 5.2);
+          }
+
+          // Spring-damped inertia
+          const springK = 52;
+          const damping = 12.5;
+          const force = (targetProgress - currentProgress) * springK;
+          progressVelocity += (force - progressVelocity * damping) * dt;
+          currentProgress += progressVelocity * dt;
+          currentProgress = Math.max(-0.08, Math.min(CITIES.length - 0.92, currentProgress));
+
+          const locoU = U_HERO + (LOCO_TO_CAR1_DIST + currentProgress * CAR_SPACING) / trackLength;
+          updateTrainAtLocoU(locoU);
+
+          // Update active city HUD if nearest carriage changed
+          const nearestIdx = Math.max(0, Math.min(CITIES.length - 1, Math.round(currentProgress)));
+          if (nearestIdx !== activeCityIndex && stage === 'docked') {
+            activeCityIndex = nearestIdx;
+            updateHudForCity(activeCityIndex);
+          }
+
+          // Smooth chapter zoom blend
+          const targetBlend = stage === 'chapter_open' ? 1 : 0;
+          chapterBlend += (targetBlend - chapterBlend) * Math.min(1, dt * 4.5);
+
+          // Subtle mouse-move 3D camera parallax sway
+          parallaxX += (mouseNDC.x * 1.15 - parallaxX) * Math.min(1, dt * 3.5);
+          parallaxY += (mouseNDC.y * 0.55 - parallaxY) * Math.min(1, dt * 3.5);
+
+          camera.position.set(
+            dockedCamBase.x + parallaxX + chapterCamOffset.x * chapterBlend,
+            dockedCamBase.y + parallaxY + chapterCamOffset.y * chapterBlend,
+            dockedCamBase.z + Math.max(0, 0.88 / camera.aspect - 1) * 13.5 + chapterCamOffset.z * chapterBlend
+          );
+          camera.lookAt(
+            dockedLookBase.x + parallaxX * 0.25,
+            dockedLookBase.y + parallaxY * 0.15,
+            dockedLookBase.z
+          );
+
+        }
+
+        updateWindowButtons();
+        carriages.forEach((car, idx) => {
+          const focused = Math.max(0, 1 - Math.abs(idx - currentProgress));
+          car.userData.panoramaMat.color.setScalar(0.72 + focused * 0.28);
+        });
+
+        // Update billowing 3D steam particles from chimney
+        chimneyWorldPos.set(0, 5.75, 3.65);
+        locomotive.localToWorld(chimneyWorldPos);
+        const sArr = steamGeo.attributes.position.array;
+        for (let i = 0; i < steamCount; i++) {
+          const p = steamParticles[i];
+          p.age += dt;
+          if (p.age >= p.life) {
+            p.age = 0;
+            p.pos.copy(chimneyWorldPos);
+            p.pos.x += (Math.random() - 0.5) * 0.28;
+            p.pos.z += (Math.random() - 0.5) * 0.28;
+            p.vel.set(1.2 + Math.random() * 1.4, 1.3 + Math.random() * 0.9, (Math.random() - 0.5) * 0.7);
+          } else {
+            p.pos.addScaledVector(p.vel, dt);
+            p.vel.y *= 0.992;
+          }
+          sArr[i * 3] = p.pos.x;
+          sArr[i * 3 + 1] = p.pos.y;
+          sArr[i * 3 + 2] = p.pos.z;
+        }
+        steamGeo.attributes.position.needsUpdate = true;
+
+        // Gentle starfield & bokeh drift
+        starfield.rotation.y = elapsed * 0.006;
+        bokehPoints.position.y = Math.sin(elapsed * 0.35) * 0.35;
+        bokehPoints.rotation.y = elapsed * 0.012;
+
+        renderer.render(scene, camera);
+      }
+
+      updateTrainAtLocoU(0.14);
+      if (embedded) {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) enterDockedStage();
+        window.addEventListener('message', (event) => {
+          if (event.source !== window.parent || event.origin !== location.origin) return;
+          if (event.data?.type === 'weaver:focus-album') albumButton.focus({ preventScroll: true });
+          if (event.data?.type !== 'weaver:train-visibility') return;
+          if (event.data.visible && !animationFrame) {
+            clock.getDelta();
+            animate();
+          } else if (!event.data.visible && animationFrame) {
+            cancelAnimationFrame(animationFrame);
+            animationFrame = 0;
+          }
+        });
+        window.parent.postMessage({ type: 'weaver:train-ready' }, location.origin);
+      } else {
+        animate();
+      }
+    })();
+  </script>
+</body>
+</html>
